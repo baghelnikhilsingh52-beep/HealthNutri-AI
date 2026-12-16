@@ -96,6 +96,13 @@ export function BrandLogo({
   showWordmark = true,
 }: BrandLogoProps) {
   const [imgError, setImgError] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+
+  const handleImgRef = (el: HTMLImageElement | null) => {
+    if (el && el.complete && el.naturalWidth > 0 && !imgLoaded) {
+      setImgLoaded(true);
+    }
+  };
 
   const wordmarkTextClass =
     tone === 'dark' || tone === 'gold' ? 'text-[#FAF6EE]' : 'text-[#111111]';
@@ -109,17 +116,20 @@ export function BrandLogo({
   if (variant === 'hero') {
     return (
       <div className="flex flex-col items-center gap-2.5">
-        <div className="w-16 h-16 rounded-[20px] bg-white p-1 shadow-[0_10px_28px_rgba(17,17,17,0.08)] border border-black/[0.06] overflow-hidden flex items-center justify-center">
-          {!imgError ? (
+        <div className="relative w-16 h-16 rounded-[20px] bg-[#ECFDF5] p-1 shadow-[0_10px_28px_rgba(17,17,17,0.08)] border border-[#10B981]/30 overflow-hidden flex items-center justify-center">
+          <HealthNutriSvgMark className="w-10 h-10" />
+          {!imgError && (
             <img
+              ref={handleImgRef}
               src={BRAND_LOGO_SRC}
               alt="HealthNutri AI official logo"
               referrerPolicy="no-referrer"
+              onLoad={() => setImgLoaded(true)}
               onError={() => setImgError(true)}
-              className="w-full h-full object-cover rounded-[16px]"
+              className={`absolute inset-0 w-full h-full object-cover rounded-[16px] transition-opacity duration-200 ${
+                imgLoaded ? 'opacity-100' : 'opacity-0'
+              }`}
             />
-          ) : (
-            <HealthNutriSvgMark className="w-10 h-10" />
           )}
         </div>
         {showWordmark && (
@@ -142,24 +152,30 @@ export function BrandLogo({
 
   const frameClass =
     tone === 'gold'
-      ? `${dim} p-[1.5px] bg-gradient-to-br from-[#F3DF9A] via-[#D4AF37] to-[#7D631C] shadow-[0_6px_20px_rgba(212,175,55,0.22)] overflow-hidden flex items-center justify-center shrink-0`
+      ? `${dim} relative p-[1.5px] bg-gradient-to-br from-[#F3DF9A] via-[#D4AF37] to-[#7D631C] shadow-[0_6px_20px_rgba(212,175,55,0.22)] overflow-hidden flex items-center justify-center shrink-0`
       : tone === 'dark'
-        ? `${dim} bg-white/95 p-0.5 shadow-[0_0_16px_rgba(16,185,129,0.35)] border border-white/25 overflow-hidden flex items-center justify-center shrink-0`
-        : `${dim} bg-white p-0.5 shadow-[0_4px_14px_rgba(17,17,17,0.08)] border border-black/[0.06] overflow-hidden flex items-center justify-center shrink-0`;
+        ? `${dim} relative bg-[#ECFDF5] p-0.5 shadow-[0_0_16px_rgba(16,185,129,0.35)] border border-white/25 overflow-hidden flex items-center justify-center shrink-0`
+        : `${dim} relative bg-[#ECFDF5] p-0.5 shadow-[0_4px_14px_rgba(17,24,39,0.08)] border border-[#10B981]/35 overflow-hidden flex items-center justify-center shrink-0`;
+
+  const svgSizeClass =
+    size === 'sm' ? 'w-5 h-5' : size === 'lg' ? 'w-7 h-7' : 'w-6 h-6';
 
   return (
     <div className="inline-flex items-center gap-2.5 shrink-0">
       <div className={frameClass}>
-        {!imgError ? (
+        <HealthNutriSvgMark className={svgSizeClass} />
+        {variant !== 'svg' && !imgError && (
           <img
+            ref={handleImgRef}
             src={BRAND_LOGO_SRC}
             alt="HealthNutri AI logo"
             referrerPolicy="no-referrer"
+            onLoad={() => setImgLoaded(true)}
             onError={() => setImgError(true)}
-            className={`w-full h-full object-cover ${size === 'sm' ? 'rounded-[8px]' : 'rounded-[10px]'}`}
+            className={`absolute inset-0 w-full h-full object-cover ${
+              size === 'sm' ? 'rounded-[8px]' : 'rounded-[10px]'
+            } transition-opacity duration-200 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
           />
-        ) : (
-          <HealthNutriSvgMark className={size === 'sm' ? 'w-5 h-5' : 'w-6 h-6'} />
         )}
       </div>
       {showWordmark && (
