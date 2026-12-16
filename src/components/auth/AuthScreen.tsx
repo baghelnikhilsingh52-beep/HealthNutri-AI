@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ConfirmationResult } from 'firebase/auth';
 import {
   AlertCircle,
   AlertTriangle,
@@ -10,6 +11,7 @@ import {
   KeyRound,
   Lock,
   Mail,
+  MessageSquareCode,
   Phone,
   User,
   X,
@@ -18,23 +20,46 @@ import type { OnboardingData, UserAccount } from '../../types/nutriscan';
 import {
   evaluatePasswordStrength,
   findAccountByIdentifier,
+  hydrateOrFindAccountFromFirebaseUser,
   normalizeIndianMobile,
   registerNewAccount,
   resetAccountPassword,
+  resolveMobileOtpSignIn,
   signInWithCredentials,
 } from '../../services/userRegistry';
 import {
+  sendPhoneOtpFirebase,
   signInWithGoogleFirebase,
   signInWithMicrosoftFirebase,
 } from '../../services/firebase';
+import {
+  DUPLICATE_ACCOUNT_MESSAGE,
+  mapGoogleAuthError,
+  mapPhoneOtpAuthError,
+  MOBILE_NOT_FOUND_MESSAGE,
+} from '../../utils/authFlowHelpers';
 import { mapMicrosoftAuthError } from '../../utils/welcomeShowcase';
 import type { LegalTab } from '../../utils/legalContent';
 import { BrandLogo } from '../BrandLogo';
 import { LegalDocumentsModal } from '../legal/LegalDocumentsModal';
 
+export interface PendingOAuthProfile {
+  provider: 'google' | 'microsoft';
+  uid: string;
+  email: string;
+  fullName: string;
+}
+
+export interface DuplicateAuthNotice {
+  message: string;
+  prefill: string;
+}
+
 interface AuthScreenProps {
   initialMode: 'signup' | 'signin';
   onboarding: OnboardingData;
+  initialOAuthUser?: PendingOAuthProfile | null;
+  initialDuplicateNotice?: DuplicateAuthNotice | null;
   onAuthenticated: (account: UserAccount, isNewRegistration: boolean) => void;
   onBackToOnboarding: () => void;
   onWatchBrandStory?: () => void;
@@ -43,16 +68,20 @@ interface AuthScreenProps {
 export function AuthScreen({
   initialMode,
   onboarding,
+  initialOAuthUser = null,
+  initialDuplicateNotice = null,
   onAuthenticated,
   onBackToOnboarding,
   onWatchBrandStory,
 }: AuthScreenProps) {
-  const [mode, setMode] = useState<'signup' | 'signin'>(initialMode);
+  const [mode, setMode] = useState<'signup' | 'signin'>(
+    initialDuplicateNotice ? 'signin' : initialMode,
+  );
 
   // Signup form state
-  const [fullName, setFullName] = useState('');
+  const [fullName, setFullName] = useState(initialOAuthUser?.fullName ?? '');
   const [mobileDigits, setMobileDigits] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialOAuthUser?.email ?? '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -60,18 +89,39 @@ export function AuthScreen({
   const [oauthPending, setOauthPending] = useState<{
     provider: 'google' | 'microsoft';
     uid: string;
-  } | null>(null);
-  const [oauthNotice, setOauthNotice] = useState<string>('');
+  } | null>(
+    initialOAuthUser
+      ? { provider: initialOAuthUser.provider, uid: initialOAuthUser.uid }
+      : null,
+  );
+  const [oauthNotice, setOauthNotice] = useState<string>(
+    initialOAuthUser
+      ? `${
+          initialOAuthUser.provider === 'microsoft' ? 'Microsoft' : 'Google'
+        } account connected! Enter your 10-digit +91 mobile number below to finish creating your profile.`
+      : '',
+  );
   const [toastNotice, setToastNotice] = useState<string>('');
 
-  // Signin form state
-  const [signInIdentifier, setSignInIdentifier] = useState('');
+  // Signin form state (Password vs Mobile OTP toggle)
+  const [signInMethod, setSignInMethod] = useState<'password' | 'otp'>('password');
+  const [signInIdentifier, setSignInIdentifier] = useState(
+    initialDuplicateNotice?.prefill ?? '',
+  );
   const [signInPassword, setSignInPassword] = useState('');
   const [showSignInPassword, setShowSignInPassword] = useState(false);
 
+  // Mobile OTP Sign-In state
+  const [otpMobileDigits, setOtpMobileDigits] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpConfirmation, setOtpConfirmation] = useState<ConfirmationResult | null>(null);
+  const [otpSentNotice, setOtpSentNotice] = useState('');
+
   // Alerts & loading
   const [errorMsg, setErrorMsg] = useState('');
-  const [duplicateAccount, setDuplicateAccount] = useState<UserAccount | null>(null);
+  const [duplicateNotice, setDuplicateNotice] = useState<string>(
+    initialDuplicateNotice?.message ?? '',
+  );
   const [submitting, setSubmitting] = useState(false);
 
   // Forgot / Reset password modal state
@@ -88,10 +138,22 @@ export function AuthScreen({
 
   const strength = evaluatePasswordStrength(password);
 
+  const triggerDuplicateSwitchToSignIn = (prefillValue: string, message?: string) => {
+    setOauthPending(null);
+    setOauthNotice('');
+    setErrorMsg('');
+    setToastNotice('');
+    setSignInMethod('password');
+    setSignInIdentifier(prefillValue.trim());
+    setSignInPassword('');
+    setDuplicateNotice(message || DUPLICATE_ACCOUNT_MESSAGE);
+    setMode('signin');
+  };
+
   const handleSignupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    setDuplicateAccount(null);
+    setDuplicateNotice('');
     setSubmitting(true);
 
     try {
@@ -105,8 +167,13 @@ export function AuthScreen({
         onboarding,
       });
 
-      if (result.duplicate) {
-        setDuplicateAccount(result.duplicate);
+      if (result.duplicate || result.duplicateMessage) {
+        const prefill =
+          result.duplicatePrefill ||
+          result.duplicate?.email ||
+          email.trim() ||
+          mobileDigits.trim();
+        triggerDuplicateSwitchToSignIn(prefill, result.duplicateMessage);
         return;
       }
 
@@ -124,9 +191,10 @@ export function AuthScreen({
   const handleSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+    setDuplicateNotice('');
     setSubmitting(true);
     try {
-      const result = await signInWithCredentials(signInIdentifier, signInPassword);
+      const result = await signInWithCredentials(signInIdentifier, signInPassword, onboarding);
       if (result.error || !result.account) {
         setErrorMsg(result.error ?? 'Unable to sign in.');
         return;
@@ -137,22 +205,84 @@ export function AuthScreen({
     }
   };
 
+  const handleSendMobileOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setDuplicateNotice('');
+    setOtpSentNotice('');
+
+    const normalized = normalizeIndianMobile(otpMobileDigits);
+    if (!normalized) {
+      setErrorMsg('Please enter a valid 10-digit +91 Indian mobile number.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const confirmation = await sendPhoneOtpFirebase(normalized, 'recaptcha-container');
+      setOtpConfirmation(confirmation);
+      setOtpSentNotice(`6-digit SMS OTP sent to ${normalized}. Enter the code below to verify.`);
+    } catch (err) {
+      setErrorMsg(mapPhoneOtpAuthError(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleVerifyMobileOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    if (!otpConfirmation) {
+      setErrorMsg('Please request an OTP first.');
+      return;
+    }
+    if (otpCode.trim().length !== 6) {
+      setErrorMsg('Please enter the 6-digit OTP code.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const cred = await otpConfirmation.confirm(otpCode.trim());
+      const resolved = await resolveMobileOtpSignIn(cred.user, otpMobileDigits, onboarding);
+      if (resolved.account) {
+        onAuthenticated(resolved.account, false);
+        return;
+      }
+      setErrorMsg(MOBILE_NOT_FOUND_MESSAGE);
+      setOtpConfirmation(null);
+      setOtpCode('');
+      setOtpSentNotice('');
+      if (resolved.normalizedMobile) {
+        setMobileDigits(resolved.normalizedMobile.replace(/^\+91/, ''));
+      }
+    } catch (err) {
+      setErrorMsg(mapPhoneOtpAuthError(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleGoogleContinue = async () => {
     setErrorMsg('');
     setToastNotice('');
-    setDuplicateAccount(null);
+    setDuplicateNotice('');
     setOauthNotice('');
     setSubmitting(true);
 
     try {
-      const fbUser = await signInWithGoogleFirebase();
+      const outcome = await signInWithGoogleFirebase(mode);
+      if (outcome.redirected || !outcome.user) {
+        return;
+      }
+      const fbUser = outcome.user;
       const gEmail = fbUser.email ?? '';
       const gName = fbUser.displayName ?? '';
 
-      const existing = gEmail ? findAccountByIdentifier(gEmail) : undefined;
+      const existing = await hydrateOrFindAccountFromFirebaseUser(fbUser, 'google', onboarding);
       if (existing) {
         if (mode === 'signup') {
-          setDuplicateAccount(existing);
+          triggerDuplicateSwitchToSignIn(existing.email || gEmail);
           return;
         }
         onAuthenticated(existing, false);
@@ -168,14 +298,7 @@ export function AuthScreen({
         'Google account connected! Enter your 10-digit +91 mobile number below to finish creating your profile.',
       );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('popup-closed-by-user')) {
-        setErrorMsg('Google sign-in popup was closed before completing.');
-      } else {
-        setErrorMsg(
-          'Google Sign-In popup could not open in this preview browser. You can register or sign in directly using your Email, +91 Mobile, and Password below.',
-        );
-      }
+      setErrorMsg(mapGoogleAuthError(err));
     } finally {
       setSubmitting(false);
     }
@@ -184,26 +307,30 @@ export function AuthScreen({
   const handleMicrosoftContinue = async () => {
     setErrorMsg('');
     setToastNotice('');
-    setDuplicateAccount(null);
+    setDuplicateNotice('');
     setOauthNotice('');
     setSubmitting(true);
 
     try {
-      const fbUser = await signInWithMicrosoftFirebase();
+      const outcome = await signInWithMicrosoftFirebase(mode);
+      if (outcome.redirected || !outcome.user) {
+        return;
+      }
+      const fbUser = outcome.user;
       const msEmail = fbUser.email ?? '';
       const msName = fbUser.displayName ?? '';
 
-      const existing = msEmail ? findAccountByIdentifier(msEmail) : undefined;
+      const existing = await hydrateOrFindAccountFromFirebaseUser(fbUser, 'microsoft', onboarding);
       if (existing) {
         if (mode === 'signup') {
-          setDuplicateAccount(existing);
+          triggerDuplicateSwitchToSignIn(existing.email || msEmail);
           return;
         }
         onAuthenticated(existing, false);
         return;
       }
 
-      // First-time Microsoft user: pre-fill Name & Email and prompt for +91 mobile for Admin Leads telemetry
+      // First-time Microsoft user: pre-fill Name & Email and prompt for +91 mobile
       setMode('signup');
       setFullName(msName || 'Microsoft Member');
       setEmail(msEmail);
@@ -216,14 +343,6 @@ export function AuthScreen({
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const switchToExistingSignIn = () => {
-    const targetEmail = duplicateAccount?.email || email || mobileDigits;
-    setDuplicateAccount(null);
-    setErrorMsg('');
-    setSignInIdentifier(targetEmail);
-    setMode('signin');
   };
 
   const handleRequestResetOtp = (e: React.FormEvent) => {
@@ -259,9 +378,13 @@ export function AuthScreen({
   };
 
   const mobileValid = normalizeIndianMobile(mobileDigits) !== null;
+  const otpMobileValid = normalizeIndianMobile(otpMobileDigits) !== null;
 
   return (
     <div className="min-h-screen flex flex-col px-6 pt-6 pb-10">
+      {/* Invisible reCAPTCHA anchor for Firebase Mobile OTP */}
+      <div id="recaptcha-container" className="hidden" />
+
       {/* Top Bar */}
       <header className="flex items-center justify-between mb-6">
         <button
@@ -298,17 +421,18 @@ export function AuthScreen({
           <p className="text-[14px] text-[#5F5E62]">
             {mode === 'signup'
               ? 'Lock in your personalized Indian nutrition targets and unlock your 4-day Elite free trial.'
-              : 'Sign in with your Email or +91 Mobile Number to jump right into your dashboard.'}
+              : 'Sign in with your Email, +91 Mobile & Password, or Mobile OTP.'}
           </p>
         </div>
 
         <div className="grid grid-cols-2 p-1 rounded-full bg-[#ECEEF2] border border-black/[0.05]">
           <button
             type="button"
+            data-testid="auth-tab-signup"
             onClick={() => {
               setMode('signup');
               setErrorMsg('');
-              setDuplicateAccount(null);
+              setDuplicateNotice('');
             }}
             className={`h-10 rounded-full text-[14px] font-semibold transition-all ${
               mode === 'signup'
@@ -320,10 +444,11 @@ export function AuthScreen({
           </button>
           <button
             type="button"
+            data-testid="auth-tab-signin"
             onClick={() => {
               setMode('signin');
               setErrorMsg('');
-              setDuplicateAccount(null);
+              setDuplicateNotice('');
             }}
             className={`h-10 rounded-full text-[14px] font-semibold transition-all ${
               mode === 'signin'
@@ -336,30 +461,20 @@ export function AuthScreen({
         </div>
       </div>
 
-      {/* Strict Duplicate Account Alert Card */}
-      {duplicateAccount && (
+      {/* Strict Duplicate Account Banner (auto-switched to Sign In with prefilled identifier) */}
+      {duplicateNotice && (
         <div
           role="alert"
-          className="mb-5 rounded-[20px] bg-[#FEF2F2] border border-[#FECACA] p-4 space-y-3"
+          data-testid="duplicate-account-alert"
+          className="mb-4 rounded-[20px] bg-[#FEF2F2] border border-[#FECACA] p-4 flex items-start gap-3"
         >
-          <div className="flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-[#DC2626] shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <p className="text-[14px] font-semibold text-[#991B1B]">
-                Account Already Registered
-              </p>
-              <p className="text-[13px] leading-snug text-[#7F1D1D]">
-                An account with this email or mobile number already exists. Please sign in to continue.
-              </p>
-            </div>
+          <AlertCircle className="w-5 h-5 text-[#DC2626] shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="text-[13.5px] font-semibold text-[#991B1B]">
+              Account Pehle Se Registered Hai
+            </p>
+            <p className="text-[13px] leading-snug text-[#7F1D1D]">{duplicateNotice}</p>
           </div>
-          <button
-            type="button"
-            onClick={switchToExistingSignIn}
-            className="w-full h-11 rounded-full bg-[#18181B] text-white text-[14px] font-semibold hover:bg-[#27272A] transition-colors"
-          >
-            Sign In to Existing Account
-          </button>
         </div>
       )}
 
@@ -394,6 +509,7 @@ export function AuthScreen({
       {errorMsg && (
         <div
           role="alert"
+          data-testid="auth-error-alert"
           className="mb-4 rounded-[18px] bg-[#FEF2F2] border border-[#FECACA] p-3.5 flex items-start gap-2.5 text-[13px] text-[#991B1B]"
         >
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#DC2626]" />
@@ -405,6 +521,7 @@ export function AuthScreen({
       <div className="space-y-2.5 mb-5">
         <button
           type="button"
+          data-testid="oauth-google-btn"
           disabled={submitting}
           onClick={handleGoogleContinue}
           className="w-full h-13 rounded-full bg-white border border-black/[0.1] shadow-xs flex items-center justify-center gap-3 text-[15px] font-semibold text-[#111111] hover:bg-[#F9FAFB] active:scale-[0.99] transition-all disabled:opacity-60"
@@ -432,6 +549,7 @@ export function AuthScreen({
 
         <button
           type="button"
+          data-testid="oauth-microsoft-btn"
           disabled={submitting}
           onClick={handleMicrosoftContinue}
           className="w-full h-13 rounded-full bg-white border border-black/[0.1] shadow-xs flex items-center justify-center gap-3 text-[15px] font-semibold text-[#111111] hover:bg-[#F9FAFB] active:scale-[0.99] transition-all disabled:opacity-60"
@@ -590,83 +708,231 @@ export function AuthScreen({
           </button>
         </form>
       ) : (
-        /* SIGN IN FORM */
-        <form onSubmit={handleSignInSubmit} className="space-y-4" noValidate>
-          <div className="space-y-1.5">
-            <label
-              htmlFor="signin-identifier"
-              className="block text-[13px] font-semibold text-[#111111]"
+        /* SIGN IN FORM: Password + Optional Mobile OTP Toggle */
+        <div className="space-y-4">
+          <div className="flex items-center justify-between rounded-[16px] bg-white border border-[#E5E7EB] p-1">
+            <button
+              type="button"
+              data-testid="signin-method-password"
+              onClick={() => {
+                setSignInMethod('password');
+                setErrorMsg('');
+                setOtpSentNotice('');
+              }}
+              className={`flex-1 h-9 rounded-[12px] text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-all ${
+                signInMethod === 'password'
+                  ? 'bg-[#111827] text-white shadow-xs'
+                  : 'text-[#5F5E62] hover:text-[#111111]'
+              }`}
             >
-              Email or +91 Mobile Number
-            </label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-[#71717A] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                id="signin-identifier"
-                type="text"
-                required
-                value={signInIdentifier}
-                onChange={(e) => setSignInIdentifier(e.target.value)}
-                placeholder="you@example.com or 9876543210"
-                className="w-full h-13 pl-11 pr-4 rounded-[16px] bg-white border border-black/[0.1] text-[15px] text-[#111111] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#18181B]"
-              />
-            </div>
+              <Lock className="w-3.5 h-3.5" />
+              <span>Email / +91 &amp; Password</span>
+            </button>
+            <button
+              type="button"
+              data-testid="signin-method-otp"
+              onClick={() => {
+                setSignInMethod('otp');
+                setErrorMsg('');
+                setDuplicateNotice('');
+              }}
+              className={`flex-1 h-9 rounded-[12px] text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-all ${
+                signInMethod === 'otp'
+                  ? 'bg-[#111827] text-white shadow-xs'
+                  : 'text-[#5F5E62] hover:text-[#111111]'
+              }`}
+            >
+              <MessageSquareCode className="w-3.5 h-3.5" />
+              <span>Login with Mobile OTP</span>
+            </button>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label
-                htmlFor="signin-password"
-                className="block text-[13px] font-semibold text-[#111111]"
-              >
-                Password
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  setResetIdentifier(signInIdentifier);
-                  setResetStep('request');
-                  setResetError('');
-                  setResetSuccess('');
-                  setEnteredOtp('');
-                  setNewPassword('');
-                  setResetOpen(true);
-                }}
-                className="text-[13px] font-semibold text-[#10B981] hover:underline"
-              >
-                Forgot password?
-              </button>
-            </div>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-[#71717A] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                id="signin-password"
-                type={showSignInPassword ? 'text' : 'password'}
-                required
-                value={signInPassword}
-                onChange={(e) => setSignInPassword(e.target.value)}
-                placeholder="Enter your password"
-                className="w-full h-13 pl-11 pr-12 rounded-[16px] bg-white border border-black/[0.1] text-[15px] text-[#111111] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#18181B]"
-              />
-              <button
-                type="button"
-                onClick={() => setShowSignInPassword((prev) => !prev)}
-                aria-label={showSignInPassword ? 'Hide sign-in password' : 'Show sign-in password'}
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-[#5F5E62] hover:text-[#111111]"
-              >
-                {showSignInPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
+          {signInMethod === 'password' ? (
+            <form onSubmit={handleSignInSubmit} className="space-y-4" noValidate>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="signin-identifier"
+                  className="block text-[13px] font-semibold text-[#111111]"
+                >
+                  Email or +91 Mobile Number
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-[#71717A] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    id="signin-identifier"
+                    type="text"
+                    required
+                    value={signInIdentifier}
+                    onChange={(e) => setSignInIdentifier(e.target.value)}
+                    placeholder="you@example.com or 9876543210"
+                    className="w-full h-13 pl-11 pr-4 rounded-[16px] bg-white border border-black/[0.1] text-[15px] text-[#111111] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#18181B]"
+                  />
+                </div>
+              </div>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full h-14 mt-2 rounded-full bg-[#18181B] text-white font-semibold text-[16px] shadow-[0_10px_24px_rgba(24,24,27,0.16)] hover:bg-[#27272A] active:scale-[0.99] transition-all disabled:opacity-60"
-          >
-            {submitting ? 'Signing In...' : 'Sign In'}
-          </button>
-        </form>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="signin-password"
+                    className="block text-[13px] font-semibold text-[#111111]"
+                  >
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetIdentifier(signInIdentifier);
+                      setResetStep('request');
+                      setResetError('');
+                      setResetSuccess('');
+                      setEnteredOtp('');
+                      setNewPassword('');
+                      setResetOpen(true);
+                    }}
+                    className="text-[13px] font-semibold text-[#10B981] hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-[#71717A] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    id="signin-password"
+                    type={showSignInPassword ? 'text' : 'password'}
+                    required
+                    value={signInPassword}
+                    onChange={(e) => setSignInPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="w-full h-13 pl-11 pr-12 rounded-[16px] bg-white border border-black/[0.1] text-[15px] text-[#111111] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#18181B]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSignInPassword((prev) => !prev)}
+                    aria-label={showSignInPassword ? 'Hide sign-in password' : 'Show sign-in password'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-[#5F5E62] hover:text-[#111111]"
+                  >
+                    {showSignInPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full h-14 mt-2 rounded-full bg-[#18181B] text-white font-semibold text-[16px] shadow-[0_10px_24px_rgba(24,24,27,0.16)] hover:bg-[#27272A] active:scale-[0.99] transition-all disabled:opacity-60"
+              >
+                {submitting ? 'Signing In...' : 'Sign In'}
+              </button>
+            </form>
+          ) : (
+            /* MOBILE OTP SIGN-IN FLOW */
+            <form
+              onSubmit={otpConfirmation ? handleVerifyMobileOtp : handleSendMobileOtp}
+              className="space-y-4"
+              noValidate
+            >
+              {otpSentNotice && (
+                <div className="rounded-[16px] bg-[#ECFDF5] border border-[#A7F3D0] p-3 text-[12.5px] text-[#065F46] flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#10B981]" />
+                  <span>{otpSentNotice}</span>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="signin-otp-mobile"
+                  className="block text-[13px] font-semibold text-[#111111]"
+                >
+                  Registered +91 Mobile Number
+                </label>
+                <div className="flex items-center rounded-[16px] bg-white border border-black/[0.1] focus-within:border-[#18181B] overflow-hidden">
+                  <span className="px-3.5 h-13 bg-[#F3F4F6] border-r border-black/[0.08] flex items-center gap-1.5 text-[14px] font-mono font-semibold text-[#111111] shrink-0">
+                    <Phone className="w-3.5 h-3.5 text-[#10B981]" />
+                    +91
+                  </span>
+                  <input
+                    id="signin-otp-mobile"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    required
+                    disabled={Boolean(otpConfirmation)}
+                    value={otpMobileDigits}
+                    onChange={(e) =>
+                      setOtpMobileDigits(e.target.value.replace(/\D/g, '').slice(0, 10))
+                    }
+                    placeholder="9876543210"
+                    className="flex-1 h-13 px-3.5 text-[15px] font-mono text-[#111111] placeholder:text-[#9CA3AF] focus:outline-none bg-transparent disabled:opacity-60"
+                  />
+                  {otpMobileDigits.length === 10 && (
+                    <span
+                      className={`pr-3.5 text-[11px] font-semibold ${
+                        otpMobileValid ? 'text-[#10B981]' : 'text-[#DC2626]'
+                      }`}
+                    >
+                      {otpMobileValid ? 'Valid' : 'Invalid'}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {otpConfirmation && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="signin-otp-code"
+                      className="block text-[13px] font-semibold text-[#111111]"
+                    >
+                      6-Digit SMS OTP
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOtpConfirmation(null);
+                        setOtpCode('');
+                        setOtpSentNotice('');
+                        setErrorMsg('');
+                      }}
+                      className="text-[12px] font-semibold text-[#059669] hover:underline"
+                    >
+                      Change number
+                    </button>
+                  </div>
+                  <input
+                    id="signin-otp-code"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="Enter 6-digit OTP"
+                    className="w-full h-13 px-4 rounded-[16px] bg-white border border-black/[0.1] font-mono text-[16px] tracking-widest text-[#111111] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#18181B]"
+                  />
+                </div>
+              )}
+
+              <button
+                type="submit"
+                data-testid="otp-submit-btn"
+                disabled={submitting}
+                className="w-full h-14 mt-2 rounded-full bg-[#18181B] text-white font-semibold text-[16px] shadow-[0_10px_24px_rgba(24,24,27,0.16)] hover:bg-[#27272A] active:scale-[0.99] transition-all disabled:opacity-60"
+              >
+                {submitting
+                  ? otpConfirmation
+                    ? 'Verifying OTP...'
+                    : 'Sending OTP...'
+                  : otpConfirmation
+                    ? 'Verify OTP & Sign In'
+                    : 'Send SMS OTP'}
+              </button>
+            </form>
+          )}
+        </div>
       )}
 
       {/* LEGAL POLICIES & MEDICAL DISCLAIMER NOTICE */}

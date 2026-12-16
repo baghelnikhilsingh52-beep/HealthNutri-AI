@@ -1,11 +1,21 @@
 import { initializeApp } from 'firebase/app';
 import {
+  createUserWithEmailAndPassword,
   deleteUser,
+  fetchSignInMethodsForEmail,
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   OAuthProvider,
+  RecaptchaVerifier,
+  sendEmailVerification,
+  signInWithEmailAndPassword,
+  signInWithPhoneNumber,
   signInWithPopup,
+  signInWithRedirect,
   signOut as firebaseSignOut,
+  updateProfile,
+  type ConfirmationResult,
   type User as FirebaseUser,
 } from 'firebase/auth';
 import {
@@ -28,8 +38,10 @@ import firebaseConfig from '../../firebase-applet-config.json';
 import type {
   AppComplaintRecord,
   DailyIntake,
+  DietPreference,
   FoodEncyclopediaItem,
   LoggedMeal,
+  NutritionGoal,
   ProgressPhotoCategory,
   ProgressPhotoEntry,
   ProgressPhotoSubject,
@@ -39,6 +51,12 @@ import type {
   UserUsageRecord,
   WeeklyMealPlanState,
 } from '../types/nutriscan';
+import {
+  normalizeEmailAddress,
+  normalizeIndianMobileE164,
+  shouldFallbackToRedirectAuth,
+  toPhoneIndexKey,
+} from '../utils/authFlowHelpers';
 import { normalizeLiveEncyclopediaFoodItem } from '../utils/encyclopediaLookupHelpers';
 import {
   clampHabitCounter,
@@ -83,6 +101,45 @@ googleProvider.setCustomParameters({ prompt: 'select_account' });
 const microsoftProvider = new OAuthProvider('microsoft.com');
 microsoftProvider.setCustomParameters({ prompt: 'select_account' });
 
+const OAUTH_REDIRECT_PENDING_KEY = 'healthnutri_oauth_redirect_pending_v1';
+let activeRecaptchaVerifier: RecaptchaVerifier | null = null;
+
+function savePendingOAuthRedirect(
+  provider: 'google' | 'microsoft',
+  mode: 'signup' | 'signin',
+): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(
+      OAUTH_REDIRECT_PENDING_KEY,
+      JSON.stringify({ provider, mode }),
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function consumePendingOAuthRedirect(): {
+  provider: 'google' | 'microsoft';
+  mode: 'signup' | 'signin';
+} | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(OAUTH_REDIRECT_PENDING_KEY);
+    if (!raw) return null;
+    window.sessionStorage.removeItem(OAUTH_REDIRECT_PENDING_KEY);
+    const parsed = JSON.parse(raw) as {
+      provider?: string;
+      mode?: string;
+    };
+    const provider = parsed.provider === 'microsoft' ? 'microsoft' : 'google';
+    const mode = parsed.mode === 'signup' ? 'signup' : 'signin';
+    return { provider, mode };
+  } catch {
+    return null;
+  }
+}
+
 export function handleFirestoreError(
   _error: unknown,
   _operationType: OperationType,
@@ -102,14 +159,278 @@ async function testConnection(): Promise<void> {
 
 void testConnection();
 
-export async function signInWithGoogleFirebase(): Promise<FirebaseUser> {
-  const result = await signInWithPopup(auth, googleProvider);
-  return result.user;
+export interface OAuthSignInOutcome {
+  user?: FirebaseUser;
+  redirected: boolean;
 }
 
-export async function signInWithMicrosoftFirebase(): Promise<FirebaseUser> {
-  const result = await signInWithPopup(auth, microsoftProvider);
-  return result.user;
+export async function signInWithGoogleFirebase(
+  mode: 'signup' | 'signin' = 'signin',
+): Promise<OAuthSignInOutcome> {
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    return { user: result.user, redirected: false };
+  } catch (err) {
+    if (shouldFallbackToRedirectAuth(err)) {
+      savePendingOAuthRedirect('google', mode);
+      await signInWithRedirect(auth, googleProvider);
+      return { redirected: true };
+    }
+    throw err;
+  }
+}
+
+export async function signInWithMicrosoftFirebase(
+  mode: 'signup' | 'signin' = 'signin',
+): Promise<OAuthSignInOutcome> {
+  try {
+    const result = await signInWithPopup(auth, microsoftProvider);
+    return { user: result.user, redirected: false };
+  } catch (err) {
+    if (shouldFallbackToRedirectAuth(err)) {
+      savePendingOAuthRedirect('microsoft', mode);
+      await signInWithRedirect(auth, microsoftProvider);
+      return { redirected: true };
+    }
+    throw err;
+  }
+}
+
+export async function resolveFirebaseRedirectResult(): Promise<{
+  user: FirebaseUser;
+  provider: 'google' | 'microsoft';
+  mode: 'signup' | 'signin';
+} | null> {
+  const pendingHint = consumePendingOAuthRedirect();
+  try {
+    const result = await getRedirectResult(auth);
+    if (!result?.user) return null;
+    const providerId = result.providerId ?? result.user.providerData[0]?.providerId ?? '';
+    const provider: 'google' | 'microsoft' =
+      providerId.includes('microsoft') || pendingHint?.provider === 'microsoft'
+        ? 'microsoft'
+        : 'google';
+    return {
+      user: result.user,
+      provider,
+      mode: pendingHint?.mode ?? 'signin',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function checkEmailExistsInFirebaseAuth(email: string): Promise<boolean> {
+  const norm = normalizeEmailAddress(email);
+  if (!norm) return false;
+  try {
+    const methods = await fetchSignInMethodsForEmail(auth, norm);
+    return methods.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+export async function createFirebaseEmailAccount(
+  email: string,
+  password: string,
+  fullName: string,
+): Promise<FirebaseUser> {
+  const cred = await createUserWithEmailAndPassword(auth, normalizeEmailAddress(email), password);
+  try {
+    await updateProfile(cred.user, {
+      displayName: fullName.trim().slice(0, 120),
+    });
+  } catch {
+    // Non-blocking profile displayName update
+  }
+  try {
+    await sendEmailVerification(cred.user);
+  } catch {
+    // Verification email is best-effort and non-blocking
+  }
+  return cred.user;
+}
+
+export async function signInFirebaseEmailAccount(
+  email: string,
+  password: string,
+): Promise<FirebaseUser> {
+  const cred = await signInWithEmailAndPassword(auth, normalizeEmailAddress(email), password);
+  return cred.user;
+}
+
+export async function sendPhoneOtpFirebase(
+  mobileInput: string,
+  containerId = 'recaptcha-container',
+): Promise<ConfirmationResult> {
+  const e164 = normalizeIndianMobileE164(mobileInput);
+  if (!e164) {
+    throw new Error('Please enter a valid 10-digit +91 mobile number.');
+  }
+
+  if (activeRecaptchaVerifier) {
+    try {
+      activeRecaptchaVerifier.clear();
+    } catch {
+      // Ignore cleanup failures
+    }
+    activeRecaptchaVerifier = null;
+  }
+
+  const verifier = new RecaptchaVerifier(auth, containerId, {
+    size: 'invisible',
+  });
+  activeRecaptchaVerifier = verifier;
+
+  try {
+    return await signInWithPhoneNumber(auth, e164, verifier);
+  } catch (err) {
+    try {
+      verifier.clear();
+    } catch {
+      // Ignore cleanup failures
+    }
+    if (activeRecaptchaVerifier === verifier) {
+      activeRecaptchaVerifier = null;
+    }
+    throw err;
+  }
+}
+
+export interface PhoneIndexRecord {
+  phoneKey: string;
+  uid: string;
+  email: string;
+  authProvider: 'password' | 'google' | 'microsoft' | 'phone';
+}
+
+export async function lookupPhoneIndexInFirestore(
+  mobileInput: string,
+): Promise<PhoneIndexRecord | null> {
+  const phoneKey = toPhoneIndexKey(mobileInput);
+  if (!phoneKey) return null;
+
+  try {
+    const snap = await getDoc(doc(db, 'phone_index', phoneKey));
+    if (!snap.exists()) return null;
+    const data = snap.data() as Record<string, unknown>;
+    const uid = typeof data.uid === 'string' ? data.uid.trim() : '';
+    const email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : '';
+    const providerRaw = typeof data.authProvider === 'string' ? data.authProvider : 'password';
+    const authProvider: PhoneIndexRecord['authProvider'] =
+      providerRaw === 'google' || providerRaw === 'microsoft' || providerRaw === 'phone'
+        ? providerRaw
+        : 'password';
+    if (!uid || !email) return null;
+    return { phoneKey, uid, email, authProvider };
+  } catch {
+    return null;
+  }
+}
+
+export async function reservePhoneIndexInFirestore(input: {
+  mobileNumber: string;
+  uid: string;
+  email: string;
+  authProvider: 'password' | 'google' | 'microsoft' | 'phone';
+}): Promise<{ ok: boolean; alreadyExists?: boolean; existingEmail?: string }> {
+  const phoneKey = toPhoneIndexKey(input.mobileNumber);
+  if (!phoneKey) return { ok: false };
+
+  const currentUser = auth.currentUser;
+  if (!currentUser || currentUser.uid !== input.uid) {
+    return { ok: true };
+  }
+
+  const indexRef = doc(db, 'phone_index', phoneKey);
+  try {
+    const existingSnap = await getDoc(indexRef);
+    if (existingSnap.exists()) {
+      const data = existingSnap.data() as { uid?: unknown; email?: unknown };
+      if (data.uid === input.uid) {
+        return { ok: true };
+      }
+      return {
+        ok: false,
+        alreadyExists: true,
+        existingEmail: typeof data.email === 'string' ? data.email : undefined,
+      };
+    }
+
+    await setDoc(
+      indexRef,
+      {
+        phoneKey,
+        uid: input.uid,
+        email: clampString(input.email.toLowerCase(), 180),
+        authProvider: input.authProvider,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: false },
+    );
+    return { ok: true };
+  } catch {
+    const checkSnap = await getDoc(indexRef).catch(() => null);
+    if (checkSnap?.exists()) {
+      const data = checkSnap.data() as { uid?: unknown; email?: unknown };
+      if (data.uid !== input.uid) {
+        return {
+          ok: false,
+          alreadyExists: true,
+          existingEmail: typeof data.email === 'string' ? data.email : undefined,
+        };
+      }
+    }
+    return { ok: false };
+  }
+}
+
+export interface CloudUserProfileHydration {
+  uid: string;
+  fullName: string;
+  email: string;
+  mobileNumber: string;
+  city: string;
+  state: string;
+  dietPreference: DietPreference;
+  primaryGoal: NutritionGoal;
+  calorieTarget: number;
+  proteinTarget: number;
+  carbsTarget: number;
+  fatsTarget: number;
+  bmi: number;
+}
+
+export async function fetchUserProfileFromFirestore(
+  uid: string,
+): Promise<CloudUserProfileHydration | null> {
+  const currentUser = auth.currentUser;
+  if (!currentUser || currentUser.uid !== uid) return null;
+
+  try {
+    const snap = await getDoc(doc(db, 'users', uid));
+    if (!snap.exists()) return null;
+    const data = snap.data() as Record<string, unknown>;
+    return {
+      uid,
+      fullName: String(data.fullName ?? currentUser.displayName ?? 'HealthNutri Member'),
+      email: String(data.email ?? currentUser.email ?? '').toLowerCase(),
+      mobileNumber: String(data.mobileNumber ?? currentUser.phoneNumber ?? ''),
+      city: String(data.city ?? 'Bhopal'),
+      state: String(data.state ?? 'Madhya Pradesh'),
+      dietPreference: (data.dietPreference as DietPreference) ?? 'vegetarian',
+      primaryGoal: (data.primaryGoal as NutritionGoal) ?? 'improve_nutrition',
+      calorieTarget: Number(data.calorieTarget ?? 2000),
+      proteinTarget: Number(data.proteinTarget ?? 75),
+      carbsTarget: Number(data.carbsTarget ?? 250),
+      fatsTarget: Number(data.fatsTarget ?? 60),
+      bmi: Number(data.bmi ?? 22.5),
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function signOutFirebase(): Promise<void> {
@@ -124,7 +445,7 @@ function clampString(value: string, maxLen: number): string {
 
 export async function syncUserProfileToFirestore(account: UserAccount): Promise<void> {
   const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.emailVerified) return;
+  if (!currentUser) return;
 
   const uid = currentUser.uid;
   const path = `users/${uid}`;
@@ -191,7 +512,7 @@ export async function syncFoodRiskProfileToFirestore(
   },
 ): Promise<boolean> {
   const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.emailVerified) return false;
+  if (!currentUser) return false;
 
   const uid = currentUser.uid;
   const userRef = doc(db, 'users', uid);
@@ -227,7 +548,7 @@ export async function fetchFoodRiskProfileFromFirestore(): Promise<{
   dietaryCautions?: string[];
 } | null> {
   const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.emailVerified) return null;
+  if (!currentUser) return null;
 
   try {
     const snap = await getDoc(doc(db, 'users', currentUser.uid));
@@ -263,7 +584,7 @@ export async function syncLeadToFirestore(
   lead: RegisteredLeadRecord,
 ): Promise<void> {
   const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.emailVerified) return;
+  if (!currentUser) return;
 
   const uid = currentUser.uid;
   const path = `registered_users/${uid}`;
@@ -324,6 +645,20 @@ export async function deleteAllUserDataFromFirebase(): Promise<{
 
   const uid = currentUser.uid;
 
+  // 0. Resolve phone_index key from users/{uid} or auth phoneNumber before deleting root doc
+  let userPhoneKey = currentUser.phoneNumber ? toPhoneIndexKey(currentUser.phoneNumber) : null;
+  try {
+    const profileSnap = await getDoc(doc(db, 'users', uid));
+    if (profileSnap.exists()) {
+      const mobile = profileSnap.data()?.mobileNumber;
+      if (typeof mobile === 'string') {
+        userPhoneKey = toPhoneIndexKey(mobile) ?? userPhoneKey;
+      }
+    }
+  } catch {
+    // Ignore read errors during cleanup
+  }
+
   // 1. Delete subcollection docs: daily_logs, meal_plans, meal_logs & progress_photos
   const subcollections = ['daily_logs', 'meal_plans', 'meal_logs', 'progress_photos'] as const;
   for (const sub of subcollections) {
@@ -347,10 +682,11 @@ export async function deleteAllUserDataFromFirebase(): Promise<{
     }
   }
 
-  // 3. Delete registered_users lead & root users/{uid} profile doc
+  // 3. Delete registered_users lead, phone_index & root users/{uid} profile doc
   await Promise.allSettled([
     deleteDoc(doc(db, 'registered_users', uid)),
     deleteDoc(doc(db, 'users', uid)),
+    ...(userPhoneKey ? [deleteDoc(doc(db, 'phone_index', userPhoneKey))] : []),
   ]);
 
   // 4. Permanently delete Firebase Auth user account (gracefully sign out if re-auth required)
@@ -404,7 +740,7 @@ export async function fetchAdminLeadsFromFirestore(): Promise<RegisteredLeadReco
 
 export async function saveUserFeedbackToFirestore(record: UserFeedbackRecord): Promise<void> {
   const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.emailVerified) return;
+  if (!currentUser) return;
 
   const docId = record.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 120) || `fb_${Date.now()}`;
   const path = `user_feedback/${docId}`;
@@ -474,7 +810,7 @@ export async function fetchAdminFeedbackFromFirestore(): Promise<UserFeedbackRec
 
 export async function saveWeeklyMealPlanToFirestore(plan: WeeklyMealPlanState): Promise<void> {
   const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.emailVerified) return;
+  if (!currentUser) return;
 
   const uid = currentUser.uid;
   const path = `users/${uid}/meal_plans/weekly_schedule`;
@@ -497,7 +833,7 @@ export async function saveWeeklyMealPlanToFirestore(plan: WeeklyMealPlanState): 
 
 export async function saveAppComplaintToFirestore(record: AppComplaintRecord): Promise<void> {
   const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.emailVerified) return;
+  if (!currentUser) return;
 
   const docId = record.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 120) || `cmp_${Date.now()}`;
   const path = `app_complaints/${docId}`;
@@ -573,7 +909,7 @@ export async function fetchAdminComplaintsFromFirestore(): Promise<AppComplaintR
 
 export async function loadWeeklyMealPlanFromFirestore(): Promise<WeeklyMealPlanState | null> {
   const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.emailVerified) return null;
+  if (!currentUser) return null;
 
   const uid = currentUser.uid;
   const path = `users/${uid}/meal_plans/weekly_schedule`;
@@ -624,7 +960,7 @@ export async function fetchCachedEncyclopediaFoodsFromFirestore(): Promise<FoodE
 
 export async function saveEncyclopediaFoodToFirestore(item: FoodEncyclopediaItem): Promise<void> {
   const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.emailVerified) return;
+  if (!currentUser) return;
 
   const docId = item.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 120) || `live_food_${Date.now()}`;
   const path = `encyclopedia_foods/${docId}`;
@@ -757,7 +1093,7 @@ export async function upsertCityGroceryPriceToFirestore(record: {
   updatedAtIso: string;
 }): Promise<boolean> {
   const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.emailVerified) return false;
+  if (!currentUser) return false;
   const uid = currentUser.uid;
   const docId = record.docId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 96);
   const citySlug = record.citySlug.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 48);
@@ -1040,7 +1376,7 @@ function compactMealForFirestore(meal: LoggedMeal): LoggedMeal {
 
 export async function saveMealLogToFirestore(intake: DailyIntake): Promise<boolean> {
   const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.emailVerified) return false;
+  if (!currentUser) return false;
   const uid = currentUser.uid;
   const dateKey = String(intake.dateKey ?? '').trim();
   if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dateKey)) return false;
@@ -1096,7 +1432,7 @@ export async function saveMealLogToFirestore(intake: DailyIntake): Promise<boole
 
 export async function loadMealLogsFromFirestore(): Promise<Record<string, DailyIntake>> {
   const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.emailVerified) return {};
+  if (!currentUser) return {};
 
   try {
     const q = query(
@@ -1137,7 +1473,7 @@ export async function loadMealLogsFromFirestore(): Promise<Record<string, DailyI
 
 export async function saveProgressPhotoToFirestore(photo: ProgressPhotoEntry): Promise<boolean> {
   const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.emailVerified) return false;
+  if (!currentUser) return false;
   const uid = currentUser.uid;
   const photoId = photo.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 120);
   if (!photoId || photo.dataUrl.length < 20 || photo.dataUrl.length > 450000) {
@@ -1168,7 +1504,7 @@ export async function saveProgressPhotoToFirestore(photo: ProgressPhotoEntry): P
 
 export async function deleteProgressPhotoFromFirestore(photoId: string): Promise<void> {
   const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.emailVerified) return;
+  if (!currentUser) return;
   const safeId = photoId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 120);
   if (!safeId) return;
   try {
@@ -1180,7 +1516,7 @@ export async function deleteProgressPhotoFromFirestore(photoId: string): Promise
 
 export async function loadProgressPhotosFromFirestore(): Promise<ProgressPhotoEntry[]> {
   const currentUser = auth.currentUser;
-  if (!currentUser || !currentUser.emailVerified) return [];
+  if (!currentUser) return [];
 
   try {
     const q = query(

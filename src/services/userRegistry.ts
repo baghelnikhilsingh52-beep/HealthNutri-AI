@@ -1,3 +1,4 @@
+import { deleteUser, type User as FirebaseUser } from 'firebase/auth';
 import {
   ADMIN_EMAIL,
   canClaimFreeTrial,
@@ -18,17 +19,31 @@ import type {
   WeightLogEntry,
 } from '../types/nutriscan';
 import {
+  DUPLICATE_ACCOUNT_MESSAGE,
+  isDuplicateAuthError,
+  isPhoneIdentifierInput,
+  mapFirebasePasswordAuthError,
+  MOBILE_NOT_FOUND_MESSAGE,
+  WRONG_PASSWORD_MESSAGE,
+} from '../utils/authFlowHelpers';
+import {
   calculateNutritionTargets,
   DEFAULT_ONBOARDING_DATA,
 } from '../utils/nutritionEngine';
 import { sanitizePlainText } from '../utils/securityGuards';
 import { buildLeadRecord, dispatchNewUserAlert } from './leadNotifier';
 import {
+  checkEmailExistsInFirebaseAuth,
+  createFirebaseEmailAccount,
   deleteProgressPhotoFromFirestore,
+  fetchUserProfileFromFirestore,
   loadMealLogsFromFirestore,
   loadProgressPhotosFromFirestore,
+  lookupPhoneIndexInFirestore,
+  reservePhoneIndexInFirestore,
   saveMealLogToFirestore,
   saveProgressPhotoToFirestore,
+  signInFirebaseEmailAccount,
   syncLeadToFirestore,
   syncUserProfileToFirestore,
 } from './firebase';
@@ -291,14 +306,22 @@ export interface RegisterAccountInput {
   mobileNumber: string;
   email: string;
   password?: string;
-  authProvider: 'password' | 'google' | 'microsoft';
+  authProvider: 'password' | 'google' | 'microsoft' | 'phone';
   firebaseUid?: string;
   onboarding: OnboardingData;
 }
 
+export interface RegisterAccountResult {
+  account?: UserAccount;
+  duplicate?: UserAccount;
+  duplicateMessage?: string;
+  duplicatePrefill?: string;
+  error?: string;
+}
+
 export async function registerNewAccount(
   input: RegisterAccountInput,
-): Promise<{ account?: UserAccount; duplicate?: UserAccount; error?: string }> {
+): Promise<RegisterAccountResult> {
   const fullName = input.fullName.trim();
   const normEmail = normalizeEmail(input.email);
   const normMobile = normalizeIndianMobile(input.mobileNumber);
@@ -313,22 +336,96 @@ export async function registerNewAccount(
     return { error: 'Please enter a valid email address.' };
   }
 
-  // Strict One-Time Registration & Duplicate Lock (email OR mobile)
-  const existing = findDuplicateAccount(normEmail, normMobile);
-  if (existing) {
-    return { duplicate: existing };
+  // 1. Strict Local Registry Duplicate Check (email OR mobile)
+  const existingLocal = findDuplicateAccount(normEmail, normMobile);
+  if (existingLocal) {
+    const emailMatches = normalizeEmail(existingLocal.email) === normEmail;
+    return {
+      duplicate: existingLocal,
+      duplicateMessage: DUPLICATE_ACCOUNT_MESSAGE,
+      duplicatePrefill: emailMatches ? normEmail : normMobile,
+    };
   }
 
-  let passwordHash: string | undefined;
-  let passwordSalt: string | undefined;
+  // 2. Strict Firestore phone_index Duplicate Check + Firebase Auth Email Check
+  const [phoneIndexMatch, emailExistsInFirebase] = await Promise.all([
+    lookupPhoneIndexInFirestore(normMobile),
+    checkEmailExistsInFirebaseAuth(normEmail),
+  ]);
+
+  if (phoneIndexMatch) {
+    return {
+      duplicateMessage: DUPLICATE_ACCOUNT_MESSAGE,
+      duplicatePrefill: phoneIndexMatch.email || normMobile,
+    };
+  }
+
+  if (emailExistsInFirebase) {
+    return {
+      duplicateMessage: DUPLICATE_ACCOUNT_MESSAGE,
+      duplicatePrefill: normEmail,
+    };
+  }
+
+  let resolvedFirebaseUid = input.firebaseUid;
+  let createdFreshFirebaseAuthUser: FirebaseUser | null = null;
+
   if (input.authProvider === 'password') {
     const pwd = input.password ?? '';
     if (pwd.length < 6) {
       return { error: 'Password must be at least 6 characters long.' };
     }
-    const hashed = await hashPassword(pwd);
-    passwordHash = hashed.hash;
-    passwordSalt = hashed.salt;
+
+    try {
+      const fbUser = await createFirebaseEmailAccount(normEmail, pwd, fullName);
+      resolvedFirebaseUid = fbUser.uid;
+      createdFreshFirebaseAuthUser = fbUser;
+    } catch (err) {
+      if (isDuplicateAuthError(err)) {
+        return {
+          duplicateMessage: DUPLICATE_ACCOUNT_MESSAGE,
+          duplicatePrefill: normEmail,
+        };
+      }
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.toLowerCase().includes('operation-not-allowed')) {
+        return {
+          error:
+            'Email/Password sign-up is being enabled in Firebase Console. Please use Google Sign-In for now.',
+        };
+      }
+      if (msg.toLowerCase().includes('weak-password')) {
+        return { error: 'Password kamzor hai — kam se kam 6 characters ka strong password rakhein.' };
+      }
+      if (msg.toLowerCase().includes('invalid-email')) {
+        return { error: 'Please enter a valid email address.' };
+      }
+      return {
+        error: 'Account create nahi ho paaya. Kripya apna Email, Mobile aur Internet check karke dobara try karein.',
+      };
+    }
+  }
+
+  if (resolvedFirebaseUid) {
+    const reservation = await reservePhoneIndexInFirestore({
+      mobileNumber: normMobile,
+      uid: resolvedFirebaseUid,
+      email: normEmail,
+      authProvider: input.authProvider,
+    });
+    if (reservation.alreadyExists) {
+      if (createdFreshFirebaseAuthUser) {
+        try {
+          await deleteUser(createdFreshFirebaseAuthUser);
+        } catch {
+          // Non-blocking cleanup of duplicate attempt
+        }
+      }
+      return {
+        duplicateMessage: DUPLICATE_ACCOUNT_MESSAGE,
+        duplicatePrefill: reservation.existingEmail || normMobile,
+      };
+    }
   }
 
   const now = new Date();
@@ -336,14 +433,12 @@ export async function registerNewAccount(
   const subscription = createInitialStarterSubscription(now);
 
   const account: UserAccount = {
-    id: input.firebaseUid ?? `usr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-    firebaseUid: input.firebaseUid,
+    id: resolvedFirebaseUid ?? `usr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    firebaseUid: resolvedFirebaseUid,
     fullName,
     email: normEmail,
     mobileNumber: normMobile,
     authProvider: input.authProvider,
-    passwordHash,
-    passwordSalt,
     onboarding: input.onboarding,
     targets,
     subscription,
@@ -361,43 +456,263 @@ export async function registerNewAccount(
   const lead = buildLeadRecord(account, dispatchResult.status, now);
   upsertLead(lead);
 
-  // Sync to Firestore if Firebase Google Auth is active
+  // Sync to Firestore for authenticated Firebase users
   void syncUserProfileToFirestore(account).catch(() => {});
   void syncLeadToFirestore(account, lead).catch(() => {});
 
   return { account };
 }
 
+export async function hydrateOrFindAccountFromFirebaseUser(
+  fbUser: {
+    uid: string;
+    email?: string | null;
+    displayName?: string | null;
+    phoneNumber?: string | null;
+  },
+  provider: 'password' | 'google' | 'microsoft' | 'phone',
+  fallbackOnboarding: OnboardingData,
+): Promise<UserAccount | null> {
+  const accounts = listRegisteredAccounts();
+  const normEmail = fbUser.email ? normalizeEmail(fbUser.email) : '';
+  const normPhone = fbUser.phoneNumber ? normalizeIndianMobile(fbUser.phoneNumber) : null;
+
+  let local = accounts.find(
+    (acc) =>
+      acc.id === fbUser.uid ||
+      acc.firebaseUid === fbUser.uid ||
+      (normEmail && normalizeEmail(acc.email) === normEmail) ||
+      (normPhone && acc.mobileNumber === normPhone),
+  );
+
+  if (local) {
+    const updated: UserAccount = {
+      ...local,
+      firebaseUid: local.firebaseUid ?? fbUser.uid,
+      updatedAt: new Date().toISOString(),
+    };
+    upsertAccount(updated);
+    setActiveSession(updated.id);
+    return updated;
+  }
+
+  // Try hydrating cloud profile from Firestore users/{uid}
+  const cloud = await fetchUserProfileFromFirestore(fbUser.uid);
+  if (cloud) {
+    const hydratedOnboarding: OnboardingData = {
+      ...fallbackOnboarding,
+      city: cloud.city || fallbackOnboarding.city,
+      state: cloud.state || fallbackOnboarding.state,
+      dietPreference: cloud.dietPreference || fallbackOnboarding.dietPreference,
+      mainGoal: cloud.primaryGoal || fallbackOnboarding.mainGoal,
+    };
+    const now = new Date();
+    const targets = calculateNutritionTargets(hydratedOnboarding, now);
+    const hydrated: UserAccount = {
+      id: fbUser.uid,
+      firebaseUid: fbUser.uid,
+      fullName: cloud.fullName || fbUser.displayName || 'HealthNutri Member',
+      email: cloud.email || normEmail,
+      mobileNumber: cloud.mobileNumber || normPhone || '',
+      authProvider: provider,
+      onboarding: hydratedOnboarding,
+      targets: {
+        ...targets,
+        dailyCalories: cloud.calorieTarget || targets.dailyCalories,
+        proteinGrams: cloud.proteinTarget || targets.proteinGrams,
+        carbsGrams: cloud.carbsTarget || targets.carbsGrams,
+        fatsGrams: cloud.fatsTarget || targets.fatsGrams,
+        bmi: cloud.bmi || targets.bmi,
+      },
+      subscription: createInitialStarterSubscription(now),
+      hasChosenPlan: true,
+      streakDays: 1,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    };
+    upsertAccount(hydrated);
+    setActiveSession(hydrated.id);
+    return hydrated;
+  }
+
+  return null;
+}
+
+export async function resolveMobileOtpSignIn(
+  fbUser: { uid: string; phoneNumber?: string | null },
+  enteredMobileDigits: string,
+  fallbackOnboarding: OnboardingData,
+): Promise<{ account?: UserAccount; notFound?: boolean; normalizedMobile?: string }> {
+  const normalizedMobile =
+    (fbUser.phoneNumber ? normalizeIndianMobile(fbUser.phoneNumber) : null) ??
+    normalizeIndianMobile(enteredMobileDigits);
+
+  if (!normalizedMobile) {
+    return { notFound: true };
+  }
+
+  const localByPhone = findAccountByIdentifier(normalizedMobile);
+  if (localByPhone) {
+    setActiveSession(localByPhone.id);
+    return { account: localByPhone };
+  }
+
+  const byUid = await hydrateOrFindAccountFromFirebaseUser(fbUser, 'phone', fallbackOnboarding);
+  if (byUid) {
+    return { account: byUid };
+  }
+
+  const phoneIndex = await lookupPhoneIndexInFirestore(normalizedMobile);
+  if (phoneIndex) {
+    const existingByEmail = findAccountByIdentifier(phoneIndex.email);
+    if (existingByEmail) {
+      setActiveSession(existingByEmail.id);
+      return { account: existingByEmail };
+    }
+    const now = new Date();
+    const hydrated: UserAccount = {
+      id: phoneIndex.uid,
+      firebaseUid: phoneIndex.uid,
+      fullName: 'HealthNutri Member',
+      email: phoneIndex.email,
+      mobileNumber: normalizedMobile,
+      authProvider: phoneIndex.authProvider,
+      onboarding: fallbackOnboarding,
+      targets: calculateNutritionTargets(fallbackOnboarding, now),
+      subscription: createInitialStarterSubscription(now),
+      hasChosenPlan: true,
+      streakDays: 1,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    };
+    upsertAccount(hydrated);
+    setActiveSession(hydrated.id);
+    return { account: hydrated };
+  }
+
+  return { notFound: true, normalizedMobile };
+}
+
 export async function signInWithCredentials(
   identifier: string,
   password: string,
+  fallbackOnboarding: OnboardingData = DEFAULT_ONBOARDING_DATA,
 ): Promise<{ account?: UserAccount; error?: string }> {
-  const account = findAccountByIdentifier(identifier);
-  if (!account) {
-    return { error: 'No account found with that email or +91 mobile number.' };
+  const trimmed = identifier.trim();
+  if (!trimmed) {
+    return { error: 'Kripya apna Email ya +91 Mobile Number darj karein.' };
+  }
+  if (!password) {
+    return { error: 'Kripya apna Password darj karein.' };
   }
 
-  if (
-    (account.authProvider === 'google' || account.authProvider === 'microsoft') &&
-    !account.passwordHash
-  ) {
-    const providerLabel = account.authProvider === 'microsoft' ? 'Microsoft' : 'Google';
+  const isMobileLogin = isPhoneIdentifierInput(trimmed);
+  const normMobile = normalizeIndianMobile(trimmed);
+  let targetEmail = '';
+  let localAccount: UserAccount | undefined;
+  let emailKnownToExist = false;
+
+  if (isMobileLogin) {
+    if (!normMobile) {
+      return { error: MOBILE_NOT_FOUND_MESSAGE };
+    }
+    const [phoneIndex, localMatch] = await Promise.all([
+      lookupPhoneIndexInFirestore(normMobile),
+      Promise.resolve(findAccountByIdentifier(normMobile)),
+    ]);
+    localAccount = localMatch;
+    targetEmail = phoneIndex?.email || localMatch?.email || '';
+    if (!targetEmail) {
+      return { error: MOBILE_NOT_FOUND_MESSAGE };
+    }
+    emailKnownToExist = true;
+  } else {
+    targetEmail = normalizeEmail(trimmed);
+    if (!validateEmailFormat(targetEmail)) {
+      return { error: 'Kripya sahi Email address ya 10-digit +91 Mobile Number darj karein.' };
+    }
+    localAccount = findAccountByIdentifier(targetEmail);
+    emailKnownToExist = Boolean(localAccount);
+  }
+
+  // Strictly verify password against Firebase Auth first
+  try {
+    const fbUser = await signInFirebaseEmailAccount(targetEmail, password);
+    const hydrated = await hydrateOrFindAccountFromFirebaseUser(
+      fbUser,
+      'password',
+      fallbackOnboarding,
+    );
+    if (hydrated) {
+      return { account: hydrated };
+    }
+
+    // Authenticated via Firebase Auth even on a brand-new device with missing users/{uid} doc
+    const now = new Date();
+    const recovered: UserAccount = {
+      id: fbUser.uid,
+      firebaseUid: fbUser.uid,
+      fullName: fbUser.displayName || 'HealthNutri Member',
+      email: normalizeEmail(fbUser.email || targetEmail),
+      mobileNumber: normMobile || localAccount?.mobileNumber || '',
+      authProvider: 'password',
+      onboarding: fallbackOnboarding,
+      targets: calculateNutritionTargets(fallbackOnboarding, now),
+      subscription: createInitialStarterSubscription(now),
+      hasChosenPlan: true,
+      streakDays: 1,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    };
+    upsertAccount(recovered);
+    setActiveSession(recovered.id);
+    void syncUserProfileToFirestore(recovered).catch(() => {});
+    return { account: recovered };
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message.toLowerCase() : '';
+    const errCode =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code ?? '').toLowerCase()
+        : '';
+
+    // Only check legacy local PBKDF2 hash if the account has NO firebaseUid (pre-Firebase local-only accounts)
+    if (
+      localAccount &&
+      !localAccount.firebaseUid &&
+      localAccount.passwordHash &&
+      localAccount.passwordSalt &&
+      (errCode.includes('user-not-found') || errMsg.includes('user-not-found'))
+    ) {
+      const validLegacy = await verifyPassword(
+        password,
+        localAccount.passwordHash,
+        localAccount.passwordSalt,
+      );
+      if (!validLegacy) {
+        return { error: WRONG_PASSWORD_MESSAGE };
+      }
+      setActiveSession(localAccount.id);
+      return { account: localAccount };
+    }
+
+    if (
+      localAccount &&
+      (localAccount.authProvider === 'google' || localAccount.authProvider === 'microsoft') &&
+      !localAccount.passwordHash
+    ) {
+      const providerLabel = localAccount.authProvider === 'microsoft' ? 'Microsoft' : 'Google';
+      return {
+        error: `Yeh account ${providerLabel} Sign-In se bana hai. "Continue with ${providerLabel}" dabayein.`,
+      };
+    }
+
     return {
-      error: `This account uses ${providerLabel} Sign-In. Click "Continue with ${providerLabel}" or reset password to set one.`,
+      error: mapFirebasePasswordAuthError(err, {
+        isMobileLogin,
+        emailKnownToExist,
+      }),
     };
   }
-
-  if (!account.passwordHash || !account.passwordSalt) {
-    return { error: 'Invalid credentials. Please reset your password.' };
-  }
-
-  const valid = await verifyPassword(password, account.passwordHash, account.passwordSalt);
-  if (!valid) {
-    return { error: 'Incorrect password. Please try again or use Forgot Password.' };
-  }
-
-  setActiveSession(account.id);
-  return { account };
 }
 
 export async function resetAccountPassword(

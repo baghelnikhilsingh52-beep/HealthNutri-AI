@@ -1000,7 +1000,7 @@ export function MainDashboard({
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-display font-bold text-[14.5px] text-[#111827]">
-                        Body Impact (A–H)
+                        Body Impact (A–P)
                       </span>
                       <span className="px-2 py-0.5 rounded-full bg-[#F8F9FA] border border-[#E5E7EB] text-[#374151] text-[10px] font-semibold tabular-nums shrink-0">
                         {getCounterRemaining(dailyUsage, effectiveTier, 'bodyChecksUsed').badgeText}
@@ -1640,7 +1640,7 @@ export function MainDashboard({
               </span>
               <div className="min-w-0">
                 <span className="block font-display font-bold text-[13.5px] text-[#111827]">
-                  Body Impact (A–H)
+                  Body Impact (A–P)
                 </span>
                 <span className="block text-[11px] text-[#6B7280]">
                   8 body systems &amp; nutrient guide

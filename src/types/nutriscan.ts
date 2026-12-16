@@ -289,7 +289,7 @@ export interface UserAccount {
   fullName: string;
   email: string;
   mobileNumber: string; // Stored normalized as +91XXXXXXXXXX
-  authProvider: 'password' | 'google' | 'microsoft';
+  authProvider: 'password' | 'google' | 'microsoft' | 'phone';
   passwordHash?: string;
   passwordSalt?: string;
   onboarding: OnboardingData;

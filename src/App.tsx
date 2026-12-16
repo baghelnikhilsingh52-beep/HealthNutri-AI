@@ -4,13 +4,21 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { AuthScreen } from './components/auth/AuthScreen';
+import {
+  AuthScreen,
+  type DuplicateAuthNotice,
+  type PendingOAuthProfile,
+} from './components/auth/AuthScreen';
 import { MainDashboard } from './components/dashboard/MainDashboard';
 import { CalculatingPlanScreen } from './components/onboarding/CalculatingPlanScreen';
 import { LuxuryWelcomeShowcase } from './components/onboarding/LuxuryWelcomeShowcase';
 import { OnboardingFlow } from './components/onboarding/OnboardingFlow';
 import { PricingScreen } from './components/pricing/PricingScreen';
-import { deleteAllUserDataFromFirebase, signOutFirebase } from './services/firebase';
+import {
+  deleteAllUserDataFromFirebase,
+  resolveFirebaseRedirectResult,
+  signOutFirebase,
+} from './services/firebase';
 import {
   activatePaidPlanForAccount,
   chooseStarterPlanForAccount,
@@ -18,17 +26,21 @@ import {
   deleteAccountForUser,
   ensureAutostartDemoUser,
   getSignedInAccount,
+  hydrateOrFindAccountFromFirebaseUser,
   loadOnboardingDraft,
   saveOnboardingDraft,
   switchPreviewPlanTier,
   toggleSimulateTrialExpiry,
 } from './services/userRegistry';
+import { DUPLICATE_ACCOUNT_MESSAGE } from './utils/authFlowHelpers';
 import type { AppScreen, OnboardingData, PaidPlanId, UserAccount } from './types/nutriscan';
 
 export default function App() {
   const [onboarding, setOnboarding] = useState<OnboardingData>(() => loadOnboardingDraft());
   const [account, setAccount] = useState<UserAccount | null>(() => getSignedInAccount());
   const [authInitialMode, setAuthInitialMode] = useState<'signup' | 'signin'>('signup');
+  const [pendingOAuthUser, setPendingOAuthUser] = useState<PendingOAuthProfile | null>(null);
+  const [duplicateAuthNotice, setDuplicateAuthNotice] = useState<DuplicateAuthNotice | null>(null);
   const [pricingOpenedFromDashboard, setPricingOpenedFromDashboard] = useState(false);
   const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
 
@@ -41,12 +53,54 @@ export default function App() {
   });
 
   const autostartRanRef = useRef(false);
+  const redirectCheckedRef = useRef(false);
 
   useEffect(() => {
     const handleQuotaExceeded = () => setGmpQuotaExceeded(true);
     window.addEventListener('gmp-quota-exceeded', handleQuotaExceeded);
     return () => window.removeEventListener('gmp-quota-exceeded', handleQuotaExceeded);
   }, []);
+
+  // Complete Google/Microsoft signInWithRedirect flows seamlessly on page load
+  useEffect(() => {
+    if (redirectCheckedRef.current) return;
+    redirectCheckedRef.current = true;
+    void resolveFirebaseRedirectResult().then(async (res) => {
+      if (!res?.user) return;
+      const existing = await hydrateOrFindAccountFromFirebaseUser(
+        res.user,
+        res.provider,
+        onboarding,
+      );
+      if (existing) {
+        if (res.mode === 'signup') {
+          setPendingOAuthUser(null);
+          setDuplicateAuthNotice({
+            message: DUPLICATE_ACCOUNT_MESSAGE,
+            prefill: existing.email || res.user.email || '',
+          });
+          setAuthInitialMode('signin');
+          setScreen('auth');
+          return;
+        }
+        setAccount(existing);
+        setScreen(existing.hasChosenPlan ? 'dashboard' : 'pricing');
+        return;
+      }
+
+      setDuplicateAuthNotice(null);
+      setPendingOAuthUser({
+        provider: res.provider,
+        uid: res.user.uid,
+        email: res.user.email ?? '',
+        fullName:
+          res.user.displayName ??
+          (res.provider === 'microsoft' ? 'Microsoft Member' : 'Google Member'),
+      });
+      setAuthInitialMode('signup');
+      setScreen('auth');
+    });
+  }, [onboarding]);
 
   // Support `?autostart=1` once on initial mount for rapid deterministic verification
   useEffect(() => {
@@ -230,8 +284,18 @@ export default function App() {
           <AuthScreen
             initialMode={authInitialMode}
             onboarding={onboarding}
-            onAuthenticated={handleAuthenticated}
-            onBackToOnboarding={() => setScreen('onboarding')}
+            initialOAuthUser={pendingOAuthUser}
+            initialDuplicateNotice={duplicateAuthNotice}
+            onAuthenticated={(authedAccount, isNewRegistration) => {
+              setPendingOAuthUser(null);
+              setDuplicateAuthNotice(null);
+              handleAuthenticated(authedAccount, isNewRegistration);
+            }}
+            onBackToOnboarding={() => {
+              setPendingOAuthUser(null);
+              setDuplicateAuthNotice(null);
+              setScreen('onboarding');
+            }}
             onWatchBrandStory={() => setScreen('welcome_showcase')}
           />
         )}

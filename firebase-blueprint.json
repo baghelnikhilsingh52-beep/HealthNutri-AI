@@ -785,6 +785,37 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "PhoneIndex": {
+      "title": "PhoneIndex",
+      "description": "Unique +91 mobile index keyed by 91XXXXXXXXXX mapping to account UID and email for duplicate prevention and mobile sign-in lookup.",
+      "type": "object",
+      "properties": {
+        "phoneKey": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 12,
+          "pattern": "^91[6-9][0-9]{9}$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["password", "google", "microsoft", "phone"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["phoneKey", "uid", "email", "authProvider", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -843,6 +874,10 @@
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Read-only admin registry managed out-of-band."
+    },
+    "/phone_index/{phoneKey}": {
+      "schema": { "$ref": "#/entities/PhoneIndex" },
+      "description": "Unique normalized +91 mobile index (91XXXXXXXXXX) for duplicate registration checks and mobile+password lookup."
     }
   }
 }

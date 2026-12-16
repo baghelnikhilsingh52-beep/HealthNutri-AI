@@ -24,12 +24,16 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isAuthenticatedUser() {
+      return isSignedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
     function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isAuthenticatedUser() && request.auth.token.email_verified == true;
     }
 
     function isOwner(userId) {
-      return isVerifiedUser() && request.auth.uid == userId;
+      return isAuthenticatedUser() && request.auth.uid == userId;
     }
 
     function isAdmin() {
@@ -49,6 +53,37 @@ service cloud.firestore {
 
     function isValidMobile(mobile) {
       return mobile is string && mobile.size() == 13 && mobile.matches('^\\+91[6-9][0-9]{9}$');
+    }
+
+    function isValidPhoneKey(phoneKey) {
+      return phoneKey is string && phoneKey.size() == 12 && phoneKey.matches('^91[6-9][0-9]{9}$');
+    }
+
+    // Validation Blueprint: PhoneIndex (/phone_index/{phoneKey})
+    function isValidPhoneIndex(data, phoneKey) {
+      return data.keys().hasAll([
+          'phoneKey',
+          'uid',
+          'email',
+          'authProvider',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'phoneKey',
+          'uid',
+          'email',
+          'authProvider',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidPhoneKey(phoneKey) &&
+        data.phoneKey == phoneKey &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 180 &&
+        data.authProvider is string && data.authProvider in ['password', 'google', 'microsoft', 'phone'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
     }
 
     // Validation Blueprint: UserProfile
@@ -1068,10 +1103,9 @@ service cloud.firestore {
     match /user_feedback/{feedbackId} {
       allow get: if isSignedIn() && isValidId(feedbackId) && (existing().uid == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
-      allow create: if isSignedIn() &&
+      allow create: if isAuthenticatedUser() &&
         isValidId(feedbackId) &&
         isValidUserFeedback(incoming()) &&
-        isVerifiedUser() &&
         incoming().uid == request.auth.uid &&
         incoming().createdAt == request.time;
       allow update: if false;
@@ -1082,10 +1116,9 @@ service cloud.firestore {
     match /app_complaints/{complaintId} {
       allow get: if isSignedIn() && isValidId(complaintId) && (existing().uid == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
-      allow create: if isSignedIn() &&
+      allow create: if isAuthenticatedUser() &&
         isValidId(complaintId) &&
         isValidAppComplaint(incoming()) &&
-        isVerifiedUser() &&
         incoming().uid == request.auth.uid &&
         incoming().createdAt == request.time;
       allow update: if false;
@@ -1097,8 +1130,7 @@ service cloud.firestore {
     match /encyclopedia_foods/{foodId} {
       allow get: if isSignedIn() && isValidId(foodId);
       allow list: if isSignedIn() && resource.data.visibility == 'public_catalog';
-      allow create: if isSignedIn() &&
-        isVerifiedUser() &&
+      allow create: if isAuthenticatedUser() &&
         isValidId(foodId) &&
         isValidEncyclopediaFood(incoming(), foodId) &&
         incoming().createdByUid == request.auth.uid &&
@@ -1107,19 +1139,17 @@ service cloud.firestore {
     }
 
     // Collection: /city_grocery_prices/{priceDocId}
-    // Shared non-PII city protein price benchmarks readable by signed-in users and updatable by verified contributors.
+    // Shared non-PII city protein price benchmarks readable by signed-in users and updatable by authenticated contributors.
     match /city_grocery_prices/{priceDocId} {
       allow get: if isSignedIn() && isValidId(priceDocId);
       allow list: if isSignedIn() && resource.data.visibility == 'public_prices';
-      allow create: if isSignedIn() &&
-        isVerifiedUser() &&
+      allow create: if isAuthenticatedUser() &&
         isValidId(priceDocId) &&
         isValidCityGroceryPrice(incoming(), priceDocId) &&
         incoming().updatedByUid == request.auth.uid &&
         incoming().contributorCount == 1 &&
         incoming().updatedAt == request.time;
-      allow update: if isSignedIn() &&
-        isVerifiedUser() &&
+      allow update: if isAuthenticatedUser() &&
         isValidId(priceDocId) &&
         isValidCityGroceryPrice(incoming(), priceDocId) &&
         incoming().docId == existing().docId &&
@@ -1230,6 +1260,23 @@ service cloud.firestore {
           ])
         );
       allow delete: if isSignedIn() && isValidId(usageId) && (existing().uid == request.auth.uid || isAdmin());
+    }
+
+    // Collection: /phone_index/{phoneKey}
+    // Keyed by normalized 12-digit +91 mobile (91XXXXXXXXXX). Exact-key get enables duplicate checks & mobile+password lookup; list blocked for non-admins.
+    match /phone_index/{phoneKey} {
+      allow get: if isValidPhoneKey(phoneKey);
+      allow list: if isAdmin();
+      allow create: if isAuthenticatedUser() &&
+        isValidId(phoneKey) &&
+        isValidPhoneIndex(incoming(), phoneKey) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isAuthenticatedUser() &&
+        isValidPhoneKey(phoneKey) &&
+        ((resource != null && existing().uid == request.auth.uid) || isAdmin());
     }
 
     // Collection: /admins/{adminId}

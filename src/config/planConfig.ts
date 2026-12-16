@@ -103,7 +103,7 @@ export const PLAN_CATALOG: Record<PaidPlanId, PlanPricingOption> = {
     features: [
       'Unlimited AI Food Scans & Unlimited AI Nutrition Assistant',
       'Unlimited A–Z Encyclopedia + Local & Online Grocery Intelligence',
-      'Unlimited Body Impact (A–H) & All 10 Meal Planners + Unlimited Alarms',
+      'Unlimited Body Impact (A–P) & All 10 Meal Planners + Unlimited Alarms',
       'Unlimited PDF Reports · All 10 Fitness Profiles · Unlimited AI Kitchen',
       'All 9 Habits + Food Timing Clock · Unlimited Groups & Photos · 24/7 No-Blur',
     ],

@@ -368,7 +368,7 @@ export const PLAN_COMPARISON_ROWS: PlanComparisonRow[] = [
     elite: 'Unlimited',
   },
   {
-    feature: 'Body Impact (A–H)',
+    feature: 'Body Impact (A–P)',
     starter: '3 / day',
     plus: '7 / day',
     pro: '20 / day',

@@ -266,7 +266,7 @@ export function BodyNutritionModal({
 
   const handleSelectBodySystem = (code: BodySystemCode) => {
     if (code === activeCode) return;
-    tryConsumeCounter('bodyChecksUsed', 'Body Impact Check (A–H)', () => {
+    tryConsumeCounter('bodyChecksUsed', 'Body Impact Check (A–P)', () => {
       setActiveCode(code);
     });
   };
@@ -333,7 +333,7 @@ export function BodyNutritionModal({
               id="body-nutrition-modal-title"
               className="font-display font-bold text-[17.5px] text-[#111827] tracking-tight whitespace-nowrap truncate"
             >
-              {activeSystem ? `${activeSystem.code}. ${activeSystem.title}` : 'Body Impact (A–H)'}
+              {activeSystem ? `${activeSystem.code}. ${activeSystem.title}` : 'Body Impact (A–P)'}
             </h1>
           </div>
 
@@ -423,7 +423,7 @@ export function BodyNutritionModal({
                     onClick={() => setSearchQuery('')}
                     className="h-9 px-4 rounded-full bg-[#111827] text-white text-[12px] font-semibold"
                   >
-                    Show All 8 Systems (A–H)
+                    Show All Systems (A–P)
                   </button>
                 </div>
               ) : (
