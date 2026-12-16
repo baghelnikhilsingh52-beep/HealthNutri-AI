@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Red Hat Text", sans-serif;
+  --font-sans: "Radio Canada Big", sans-serif;
+  --font-mono: "Source Code Pro", monospace;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: "Radio Canada Big", -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #f4f5f7;
+    color: #111111;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: "Red Hat Text", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+}
+
+.app-ambient-bg {
+  background-color: #f7f8fa;
+  background-image:
+    radial-gradient(ellipse 92% 38% at 12% 0%, rgba(203, 213, 225, 0.38), transparent 68%),
+    radial-gradient(ellipse 84% 36% at 88% 4%, rgba(244, 213, 224, 0.34), transparent 66%),
+    radial-gradient(ellipse 65% 24% at 50% 14%, rgba(254, 243, 199, 0.24), transparent 65%),
+    linear-gradient(180deg, rgba(245, 246, 250, 0.9) 0%, #f7f8fa 34%, #f7f8fa 100%);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

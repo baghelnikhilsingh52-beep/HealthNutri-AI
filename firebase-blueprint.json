@@ -1,0 +1,848 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile with onboarding metrics, scientific nutrition targets, and subscription plan state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "mobileNumber": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^\\+91[6-9][0-9]{9}$"
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "dietPreference": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "primaryGoal": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "planTier": {
+          "type": "string",
+          "enum": ["starter", "plus", "pro", "elite", "trial_active", "trial_expired", "basic"]
+        },
+        "billingCycle": {
+          "type": "string",
+          "enum": ["trial", "monthly", "yearly"]
+        },
+        "trialUsed": {
+          "type": "boolean"
+        },
+        "trialStartedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "trialEndsAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "calorieTarget": {
+          "type": "number"
+        },
+        "proteinTarget": {
+          "type": "number"
+        },
+        "carbsTarget": {
+          "type": "number"
+        },
+        "fatsTarget": {
+          "type": "number"
+        },
+        "bmi": {
+          "type": "number"
+        },
+        "foodAllergies": {
+          "type": "array",
+          "description": "Selected allergy IDs from Module 9 Allergy Guard (max 7)."
+        },
+        "customAllergies": {
+          "type": "array",
+          "description": "User-entered custom food allergy labels (max 8, <=40 chars each)."
+        },
+        "dietaryCautions": {
+          "type": "array",
+          "description": "Selected dietary caution IDs (high_sodium, added_sugar, saturated_fat, oxalate_caution, jain_no_roots)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "mobileNumber",
+        "city",
+        "dietPreference",
+        "primaryGoal",
+        "planTier",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RegisteredLead": {
+      "title": "RegisteredLead",
+      "description": "Registration lead record captured on signup for Founder Admin Leads Dashboard.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "mobileNumber": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^\\+91[6-9][0-9]{9}$"
+        },
+        "cityLocation": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "dietPreference": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "primaryGoal": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "selectedPlan": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "planTier": {
+          "type": "string",
+          "enum": ["starter", "plus", "pro", "elite", "trial_active", "trial_expired", "basic"]
+        },
+        "registeredAtIst": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "webhookStatus": {
+          "type": "string",
+          "enum": ["sent", "queued", "manual"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "mobileNumber",
+        "cityLocation",
+        "dietPreference",
+        "primaryGoal",
+        "selectedPlan",
+        "planTier",
+        "registeredAtIst",
+        "webhookStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyLog": {
+      "title": "DailyLog",
+      "description": "Daily meal and macro intake log belonging to a specific user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "caloriesEaten": {
+          "type": "number"
+        },
+        "proteinEaten": {
+          "type": "number"
+        },
+        "carbsEaten": {
+          "type": "number"
+        },
+        "fatsEaten": {
+          "type": "number"
+        },
+        "scansUsed": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "dateKey",
+        "caloriesEaten",
+        "proteinEaten",
+        "carbsEaten",
+        "fatsEaten",
+        "scansUsed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted admin role assignment document.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["email", "role"]
+    },
+    "UserFeedback": {
+      "title": "UserFeedback",
+      "description": "User experience rating (Good, Better, Best, Amazing) and feedback message for Founder Admin review.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rating": {
+          "type": "string",
+          "enum": ["Good", "Better", "Best", "Amazing"]
+        },
+        "topics": {
+          "type": "array"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "userEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "userMobile": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "activePlan": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "submittedAtIst": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "deliveryStatus": {
+          "type": "string",
+          "enum": ["sent", "queued"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "rating",
+        "topics",
+        "message",
+        "userName",
+        "userEmail",
+        "userMobile",
+        "activePlan",
+        "submittedAtIst",
+        "deliveryStatus",
+        "createdAt"
+      ]
+    },
+    "MealPlanSchedule": {
+      "title": "MealPlanSchedule",
+      "description": "Owner-isolated 7-day Sunday-Saturday Indian meal planner schedule and alarm timings.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "days": {
+          "type": "object"
+        },
+        "updatedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "days", "updatedAtIso", "updatedAt"]
+    },
+    "EncyclopediaFood": {
+      "title": "EncyclopediaFood",
+      "description": "Auto-expanded ICMR-NIN and verified Indian brand food nutrition entry shared across signed-in users.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public_catalog"]
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "foodName": { "type": "string", "minLength": 2, "maxLength": 90 },
+        "regionalName": { "type": "string", "minLength": 1, "maxLength": 90 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Vegetables (Sabzi)",
+            "Fruits (Phal)",
+            "Dry Fruits & Seeds",
+            "Grains & Roti",
+            "Dal & Pulses",
+            "Dairy",
+            "Packaged & Grocery",
+            "State Foods"
+          ]
+        },
+        "region": {
+          "type": "string",
+          "enum": [
+            "All India",
+            "MP",
+            "Punjab",
+            "Rajasthan",
+            "Gujarat",
+            "Maharashtra",
+            "South",
+            "Bengal",
+            "Bihar",
+            "UP",
+            "Kashmir",
+            "Northeast"
+          ]
+        },
+        "isVeg": { "type": "boolean" },
+        "isRareRegional": { "type": "boolean" },
+        "brandName": { "type": "string", "maxLength": 60 },
+        "photoUrl": { "type": "string", "maxLength": 450 },
+        "bowlGrams": { "type": "number" },
+        "pieceGrams": { "type": "number" },
+        "pieceLabel": { "type": "string", "maxLength": 40 },
+        "defaultCookingMethod": {
+          "type": "string",
+          "enum": ["Raw", "Boiled", "Cooked", "With Ghee", "Fried"]
+        },
+        "calories": { "type": "number" },
+        "protein": { "type": "number" },
+        "carbs": { "type": "number" },
+        "totalFat": { "type": "number" },
+        "saturatedFat": { "type": "number" },
+        "fiber": { "type": "number" },
+        "totalSugar": { "type": "number" },
+        "addedSugar": { "type": "number" },
+        "calcium": { "type": "number" },
+        "iron": { "type": "number" },
+        "magnesium": { "type": "number" },
+        "potassium": { "type": "number" },
+        "sodium": { "type": "number" },
+        "vitamins": { "type": "array" },
+        "foodBenefits": { "type": "array" },
+        "considerations": { "type": "array" },
+        "allergens": { "type": "array" },
+        "searchAliases": { "type": "array" },
+        "source": { "type": "string", "maxLength": 90 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "visibility",
+        "createdByUid",
+        "foodName",
+        "regionalName",
+        "category",
+        "region",
+        "isVeg",
+        "isRareRegional",
+        "brandName",
+        "photoUrl",
+        "bowlGrams",
+        "pieceGrams",
+        "pieceLabel",
+        "defaultCookingMethod",
+        "calories",
+        "protein",
+        "carbs",
+        "totalFat",
+        "saturatedFat",
+        "fiber",
+        "totalSugar",
+        "addedSugar",
+        "calcium",
+        "iron",
+        "magnesium",
+        "potassium",
+        "sodium",
+        "vitamins",
+        "foodBenefits",
+        "considerations",
+        "allergens",
+        "searchAliases",
+        "source",
+        "createdAt"
+      ]
+    },
+    "CityGroceryPrice": {
+      "title": "CityGroceryPrice",
+      "description": "Crowdsourced and Google-refreshed city-specific grocery protein prices per 100g or 100ml.",
+      "type": "object",
+      "properties": {
+        "docId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public_prices"]
+        },
+        "citySlug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "cityLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "itemId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "pricePer100Inr": {
+          "type": "number"
+        },
+        "contributorCount": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["community", "market_ai"]
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAtIso": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "docId",
+        "visibility",
+        "citySlug",
+        "cityLabel",
+        "itemId",
+        "pricePer100Inr",
+        "contributorCount",
+        "source",
+        "updatedByUid",
+        "updatedAtIso",
+        "updatedAt"
+      ]
+    },
+    "HabitLog": {
+      "title": "HabitLog",
+      "description": "Owner-isolated daily Chai, Snacks & Food Habit tracker log keyed by {uid}_{YYYY-MM-DD}.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "teaCups": { "type": "number" },
+        "teaWithSugar": { "type": "boolean" },
+        "addedSugarTsp": { "type": "number" },
+        "coffeeCups": { "type": "number" },
+        "biscuitsCount": { "type": "number" },
+        "namkeenKatori": { "type": "number" },
+        "packagedJunkPackets": { "type": "number" },
+        "waterGlasses": { "type": "number" },
+        "fruitsServings": { "type": "number" },
+        "vegetablesKatori": { "type": "number" },
+        "updatedAtIso": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "dateKey",
+        "teaCups",
+        "teaWithSugar",
+        "addedSugarTsp",
+        "coffeeCups",
+        "biscuitsCount",
+        "namkeenKatori",
+        "packagedJunkPackets",
+        "waterGlasses",
+        "fruitsServings",
+        "vegetablesKatori",
+        "updatedAtIso",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserUsage": {
+      "title": "UserUsage",
+      "description": "Owner-isolated daily feature usage counters and timed-blur viewing windows keyed as {uid}_{YYYY-MM-DD}.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "scansUsed": { "type": "number" },
+        "aiQuestionsUsed": { "type": "number" },
+        "encyclopediaItemsOpened": { "type": "number" },
+        "localShopsUsed": { "type": "number" },
+        "onlineShopsUsed": { "type": "number" },
+        "bodyChecksUsed": { "type": "number" },
+        "mealSlotsUsed": { "type": "number" },
+        "reportsUsed": { "type": "number" },
+        "fitnessChecksUsed": { "type": "number" },
+        "aiKitchenUsed": { "type": "number" },
+        "habitsSelectedCount": { "type": "number" },
+        "groupsJoinedCount": { "type": "number" },
+        "progressPhotosCount": { "type": "number" },
+        "micronutrientsFirstOpenedAt": { "type": ["string", "null"], "maxLength": 40 },
+        "analyticsFirstOpenedAt": { "type": ["string", "null"], "maxLength": 40 },
+        "updatedAtIso": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "dateKey",
+        "scansUsed",
+        "aiQuestionsUsed",
+        "encyclopediaItemsOpened",
+        "localShopsUsed",
+        "onlineShopsUsed",
+        "bodyChecksUsed",
+        "mealSlotsUsed",
+        "reportsUsed",
+        "fitnessChecksUsed",
+        "aiKitchenUsed",
+        "habitsSelectedCount",
+        "groupsJoinedCount",
+        "progressPhotosCount",
+        "micronutrientsFirstOpenedAt",
+        "analyticsFirstOpenedAt",
+        "updatedAtIso",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MealLog": {
+      "title": "MealLog",
+      "description": "Owner-isolated daily scanned meal history and full 6-micronutrient log under /users/{uid}/meal_logs/{dateKey}.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "calories": { "type": "number" },
+        "protein": { "type": "number" },
+        "carbs": { "type": "number" },
+        "fats": { "type": "number" },
+        "fiber": { "type": "number" },
+        "calciumMg": { "type": "number" },
+        "ironMg": { "type": "number" },
+        "potassiumMg": { "type": "number" },
+        "sodiumMg": { "type": "number" },
+        "addedSugarG": { "type": "number" },
+        "manualSugarG": { "type": "number" },
+        "waterGlasses": { "type": "number" },
+        "burnedCalories": { "type": "number" },
+        "scansUsed": { "type": "number" },
+        "mealsLogged": { "type": "array", "maxItems": 30 },
+        "updatedAtIso": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "dateKey",
+        "calories",
+        "protein",
+        "carbs",
+        "fats",
+        "fiber",
+        "calciumMg",
+        "ironMg",
+        "potassiumMg",
+        "sodiumMg",
+        "addedSugarG",
+        "manualSugarG",
+        "waterGlasses",
+        "burnedCalories",
+        "scansUsed",
+        "mealsLogged",
+        "updatedAtIso",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProgressPhoto": {
+      "title": "ProgressPhoto",
+      "description": "Owner-isolated verified body/skin progress photo entry under /users/{uid}/progress_photos/{photoId}.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "dataUrl": { "type": "string", "minLength": 20, "maxLength": 450000 },
+        "weightKg": { "type": "number" },
+        "category": { "type": "string", "enum": ["full_body", "upper_body", "face_skin"] },
+        "photoSubject": {
+          "type": "string",
+          "enum": ["full_body_physique", "partial_body_fitness", "face_or_skin_closeup"]
+        },
+        "createdAtIso": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "id",
+        "dateKey",
+        "dataUrl",
+        "weightKg",
+        "category",
+        "photoSubject",
+        "createdAtIso",
+        "createdAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Owner-isolated Personal AI Nutrition Assistant message stored under /users/{uid}/chat_history/{messageId}.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "role": { "type": "string", "enum": ["user", "coach"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "grounded": { "type": "boolean" },
+        "model": { "type": "string", "maxLength": 60 },
+        "createdAtIso": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "id",
+        "role",
+        "text",
+        "grounded",
+        "createdAtIso",
+        "createdAt"
+      ]
+    },
+    "CustomPlan": {
+      "title": "CustomPlan",
+      "description": "Owner-isolated custom saved meal or nutrition plan under /users/{uid}/custom_plans/{planId}.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "dietPreference": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "targetCalories": { "type": "number" },
+        "slots": { "type": "array", "maxItems": 16 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "id",
+        "title",
+        "dietPreference",
+        "targetCalories",
+        "slots",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user nutrition profile and subscription state."
+    },
+    "/users/{userId}/daily_logs/{logId}": {
+      "schema": { "$ref": "#/entities/DailyLog" },
+      "description": "Owner-isolated daily macro and scan usage logs."
+    },
+    "/users/{userId}/meal_logs/{logId}": {
+      "schema": { "$ref": "#/entities/MealLog" },
+      "description": "Owner-isolated full scanned meal history and 6-micronutrient daily totals."
+    },
+    "/users/{userId}/progress_photos/{photoId}": {
+      "schema": { "$ref": "#/entities/ProgressPhoto" },
+      "description": "Owner-isolated verified body and skin progress check-in photos."
+    },
+    "/users/{userId}/meal_plans/{planId}": {
+      "schema": { "$ref": "#/entities/MealPlanSchedule" },
+      "description": "Owner-isolated 7-day meal planner and Sunday-Saturday alarm schedules."
+    },
+    "/users/{userId}/chat_history/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Owner-isolated Personal AI Nutrition Assistant conversation history."
+    },
+    "/users/{userId}/custom_plans/{planId}": {
+      "schema": { "$ref": "#/entities/CustomPlan" },
+      "description": "Owner-isolated custom saved meal and nutrition plans."
+    },
+    "/habit_logs/{habitLogId}": {
+      "schema": { "$ref": "#/entities/HabitLog" },
+      "description": "Owner-isolated daily chai, snacks, sugar, hydration, and produce habit logs keyed as {uid}_{YYYY-MM-DD}."
+    },
+    "/user_usage/{usageId}": {
+      "schema": { "$ref": "#/entities/UserUsage" },
+      "description": "Owner-isolated daily quota usage counters and timed-blur windows keyed as {uid}_{YYYY-MM-DD}."
+    },
+    "/registered_users/{leadId}": {
+      "schema": { "$ref": "#/entities/RegisteredLead" },
+      "description": "New user registration leads readable by founder admin and writable by authenticated owner."
+    },
+    "/user_feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/UserFeedback" },
+      "description": "User ratings and experience feedback readable by owner and founder admin."
+    },
+    "/encyclopedia_foods/{foodId}": {
+      "schema": { "$ref": "#/entities/EncyclopediaFood" },
+      "description": "Shared auto-expanded ICMR-NIN & Indian brand food catalog readable by all signed-in users."
+    },
+    "/city_grocery_prices/{priceDocId}": {
+      "schema": { "$ref": "#/entities/CityGroceryPrice" },
+      "description": "Shared crowdsourced and market-refreshed city grocery protein rates per 100g or 100ml."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Read-only admin registry managed out-of-band."
+    }
+  }
+}

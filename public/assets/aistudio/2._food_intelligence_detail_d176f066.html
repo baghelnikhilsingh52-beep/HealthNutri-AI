@@ -1,0 +1,414 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthNutri AI — Food Intelligence Detail</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald': '#10B981',
+        'veg-bg': '#ECFDF5',
+        'on-veg': '#065F46',
+        'nonveg': '#DC2626',
+        'nonveg-bg': '#FEF2F2',
+        'protein-bg': '#FEF2F2',
+        'on-protein': '#B91C1C',
+        'carbs-bg': '#FFFBEB',
+        'on-carbs': '#B45309',
+        'fat-bg': '#EFF6FF',
+        'on-fat': '#1D4ED8',
+        'gold-accent': '#F59E0B',
+        'border-subtle': '#E5E7EB',
+        'text-muted': '#6B7280',
+        'light-primary': '#111827',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#F3F4F6',
+        'light-on-primary-container': '#111827',
+        'light-secondary': '#047857',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#ECFDF5',
+        'light-on-secondary-container': '#065F46',
+        'light-tertiary': '#B45309',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFFBEB',
+        'light-on-tertiary-container': '#92400E',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FA',
+        'light-on-background': '#111827',
+        'light-surface': '#F8F9FA',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F4F6',
+        'light-surface-container': '#EDEEEF',
+        'light-surface-container-high': '#E5E7EB',
+        'light-on-surface': '#111827',
+        'light-on-surface-variant': '#6B7280',
+        'light-outline': '#9CA3AF',
+        'light-outline-variant': '#E5E7EB',
+        'dark-primary': '#F9FAFB',
+        'dark-on-primary': '#111827',
+        'dark-primary-container': '#1F2937',
+        'dark-on-primary-container': '#F9FAFB',
+        'dark-secondary': '#34D399',
+        'dark-on-secondary': '#064E3B',
+        'dark-secondary-container': '#065F46',
+        'dark-on-secondary-container': '#A7F3D0',
+        'dark-tertiary': '#FBBF24',
+        'dark-on-tertiary': '#451A03',
+        'dark-tertiary-container': '#78350F',
+        'dark-on-tertiary-container': '#FDE68A',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111415',
+        'dark-on-background': '#F3F4F6',
+        'dark-surface': '#111415',
+        'dark-surface-container-lowest': '#1A1D1F',
+        'dark-surface-container-low': '#222528',
+        'dark-surface-container': '#2A2E32',
+        'dark-surface-container-high': '#34393E',
+        'dark-on-surface': '#F3F4F6',
+        'dark-on-surface-variant': '#9CA3AF',
+        'dark-outline': '#6B7280',
+        'dark-outline-variant': '#374151',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'card': '22px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-2xs': '4px',
+        'gutter-xs': '8px',
+        'gutter-sm': '12px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@500;600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto flex flex-col bg-light-background pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Top Bar -->
+    <header class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-border-subtle px-page-margin py-gutter-sm flex items-center justify-between gap-gutter-xs">
+      <div class="flex items-center gap-gutter-xs">
+        <a href="../food-encyclopedia/FoodEncyclopedia.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Back to Food Encyclopedia" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-border-subtle hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">arrow_back</span>
+        </a>
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Food Intelligence</h1>
+      </div>
+
+      <a href="../smart-buy-list/SmartBuyList.html" class="inline-flex items-center gap-gutter-2xs rounded-full bg-light-primary text-light-on-primary px-gutter-sm py-gutter-2xs font-body text-label-md tabular-nums">
+        <span class="material-symbols-outlined text-body-sm" aria-hidden="true">shopping_bag</span>
+        <span id="detail-cart-badge">Buy List (3)</span>
+      </a>
+    </header>
+
+    <main class="px-page-margin pt-gutter-md flex flex-col gap-gutter-md">
+
+      <!-- Top Hero Card -->
+      <section class="rounded-card bg-light-surface-container-lowest border border-border-subtle shadow-sm overflow-hidden flex flex-col">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrDykE1tzI-LqfIIqgQ4l0J3dW7Jsr27zR993I2gCp2XL33CQuiKBCJGs-esjn-8IisAvOmIGlx_W6AOJ_4yG76uNsETNAunEpsuAmxwnuDfJYIh81Tyom9nETHOuoPrEA9foK91CcjvnVAQgane7d3M9AqD5qFisEc9SEDYV8XZ7qD072t7A0MRGSc0_LKfCMu996xIk6VVgHqsjUFrp960CnNveWujyLqKDbc-cCNe601yBw" alt="Indori Poha served in a ceramic bowl" class="w-full h-44 object-cover">
+        <div class="p-gutter-md flex flex-col gap-gutter-xs">
+          <div class="flex items-start justify-between gap-gutter-xs">
+            <div class="flex items-center gap-gutter-xs">
+              <span class="shrink-0 w-4 h-4 rounded-sm border border-emerald flex items-center justify-center" title="Vegetarian">
+                <span class="w-2 h-2 rounded-full bg-emerald"></span>
+              </span>
+              <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Indori Poha · पोहा</h2>
+            </div>
+            <span class="shrink-0 rounded-full bg-veg-bg text-on-veg px-gutter-sm py-gutter-2xs font-body text-label-sm tabular-nums">92 Health Score</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-xs">
+            <span class="inline-flex items-center gap-gutter-2xs rounded-full bg-veg-bg text-on-veg px-gutter-sm py-gutter-2xs font-body text-label-sm">
+              <span class="material-symbols-outlined text-label-sm" aria-hidden="true">verified</span>
+              ICMR-NIN Food Composition Table
+            </span>
+            <span class="rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-sm py-gutter-2xs font-body text-label-sm">Madhya Pradesh · Gwalior</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Preparation & Serving Size Switcher -->
+      <section class="rounded-card bg-light-surface-container-lowest border border-border-subtle shadow-sm p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex flex-col gap-gutter-2xs">
+          <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface-variant">Preparation Method</span>
+          <div class="flex items-center gap-gutter-2xs overflow-x-auto rounded-full bg-light-surface-container-low p-gutter-2xs border border-border-subtle" role="group" aria-label="Preparation method">
+            <button type="button" onclick="setPrep(&#39;raw&#39;)" data-prep="raw" class="prep-btn shrink-0 rounded-full text-light-on-surface px-gutter-sm py-gutter-2xs font-body text-label-sm">Raw</button>
+            <button type="button" onclick="setPrep(&#39;boiled&#39;)" data-prep="boiled" class="prep-btn shrink-0 rounded-full text-light-on-surface px-gutter-sm py-gutter-2xs font-body text-label-sm">Boiled</button>
+            <button type="button" onclick="setPrep(&#39;cooked&#39;)" data-prep="cooked" class="prep-btn shrink-0 rounded-full bg-light-primary text-light-on-primary px-gutter-sm py-gutter-2xs font-body text-label-sm">Cooked</button>
+            <button type="button" onclick="setPrep(&#39;ghee&#39;)" data-prep="ghee" class="prep-btn shrink-0 rounded-full text-light-on-surface px-gutter-sm py-gutter-2xs font-body text-label-sm">With Ghee</button>
+            <button type="button" onclick="setPrep(&#39;fried&#39;)" data-prep="fried" class="prep-btn shrink-0 rounded-full text-light-on-surface px-gutter-sm py-gutter-2xs font-body text-label-sm">Fried</button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-2xs">
+          <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface-variant">Serving Size</span>
+          <div class="grid grid-cols-3 gap-gutter-2xs rounded-full bg-light-surface-container-low p-gutter-2xs border border-border-subtle" role="group" aria-label="Serving size">
+            <button type="button" onclick="setServing(&#39;100g&#39;)" data-srv="100g" class="srv-btn rounded-full text-light-on-surface py-gutter-2xs font-body text-label-md">100g</button>
+            <button type="button" onclick="setServing(&#39;katori&#39;)" data-srv="katori" class="srv-btn rounded-full bg-light-primary text-light-on-primary py-gutter-2xs font-body text-label-md">1 Katori</button>
+            <button type="button" onclick="setServing(&#39;piece&#39;)" data-srv="piece" class="srv-btn rounded-full text-light-on-surface py-gutter-2xs font-body text-label-md">1 Plate</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Clean White Macro Summary Card -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-card bg-light-surface-container-lowest border border-border-subtle shadow-sm p-gutter-md flex flex-col gap-gutter-sm">
+        <header class="flex items-baseline justify-between gap-gutter-xs">
+          <div>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface-variant">Energy</span>
+            <div id="val-kcal" data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-light-on-surface tabular-nums">218 kcal</div>
+          </div>
+          <span id="serving-desc" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Cooked · 1 Katori (150g)</span>
+        </header>
+
+        <!-- 4 Pastel Macro Mini-Cards -->
+        <div class="grid grid-cols-2 gap-gutter-xs">
+          <div class="rounded-DEFAULT bg-protein-bg p-gutter-sm flex flex-col gap-gutter-2xs">
+            <span class="font-body text-label-sm text-on-protein">Protein</span>
+            <span id="val-protein" class="font-headline text-headline-md text-on-protein tabular-nums">4.2g</span>
+          </div>
+          <div class="rounded-DEFAULT bg-carbs-bg p-gutter-sm flex flex-col gap-gutter-2xs">
+            <span class="font-body text-label-sm text-on-carbs">Carbohydrates</span>
+            <span id="val-carbs" class="font-headline text-headline-md text-on-carbs tabular-nums">38.0g</span>
+          </div>
+          <div class="rounded-DEFAULT bg-fat-bg p-gutter-sm flex flex-col gap-gutter-2xs">
+            <span class="font-body text-label-sm text-on-fat">Total Fat</span>
+            <span id="val-fat" class="font-headline text-headline-md text-on-fat tabular-nums">5.1g</span>
+          </div>
+          <div class="rounded-DEFAULT bg-veg-bg p-gutter-sm flex flex-col gap-gutter-2xs">
+            <span class="font-body text-label-sm text-on-veg">Dietary Fiber</span>
+            <span id="val-fiber" class="font-headline text-headline-md text-on-veg tabular-nums">2.6g</span>
+          </div>
+        </div>
+
+        <!-- Saturated Fat, Total Sugar, Added Sugar -->
+        <div class="grid grid-cols-3 gap-gutter-xs pt-gutter-xs border-t border-border-subtle">
+          <div class="flex flex-col">
+            <span class="font-body text-body-sm text-light-on-surface-variant">Sat. Fat</span>
+            <span id="val-satfat" class="font-body text-label-lg text-light-on-surface tabular-nums">0.9g</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-body text-body-sm text-light-on-surface-variant">Total Sugar</span>
+            <span id="val-sugar" class="font-body text-label-lg text-light-on-surface tabular-nums">2.1g</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-body text-body-sm text-light-on-surface-variant">Added Sugar</span>
+            <span id="val-addedsugar" class="font-body text-label-lg text-light-on-surface tabular-nums">0.5g</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Micronutrients & Vitamins Card -->
+      <section class="rounded-card bg-light-surface-container-lowest border border-border-subtle shadow-sm p-gutter-md flex flex-col gap-gutter-sm">
+        <header class="flex items-center justify-between">
+          <h3 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Micronutrients &amp; Vitamins</h3>
+          <span class="font-body text-body-sm text-light-on-surface-variant">% Daily Value</span>
+        </header>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-body text-body-sm text-light-on-surface w-24">Iron</span>
+            <div class="flex-1 h-2 rounded-full bg-light-surface-container-low overflow-hidden">
+              <div class="h-full rounded-full bg-emerald" style="width: 34%"></div>
+            </div>
+            <span id="val-iron" class="font-mono text-mono-sm text-light-on-surface tabular-nums w-16 text-right">6.1 mg</span>
+          </div>
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-body text-body-sm text-light-on-surface w-24">Calcium</span>
+            <div class="flex-1 h-2 rounded-full bg-light-surface-container-low overflow-hidden">
+              <div class="h-full rounded-full bg-light-primary" style="width: 12%"></div>
+            </div>
+            <span id="val-calcium" class="font-mono text-mono-sm text-light-on-surface tabular-nums w-16 text-right">28 mg</span>
+          </div>
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-body text-body-sm text-light-on-surface w-24">Magnesium</span>
+            <div class="flex-1 h-2 rounded-full bg-light-surface-container-low overflow-hidden">
+              <div class="h-full rounded-full bg-light-primary" style="width: 22%"></div>
+            </div>
+            <span id="val-mg" class="font-mono text-mono-sm text-light-on-surface tabular-nums w-16 text-right">46 mg</span>
+          </div>
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-body text-body-sm text-light-on-surface w-24">Potassium</span>
+            <div class="flex-1 h-2 rounded-full bg-light-surface-container-low overflow-hidden">
+              <div class="h-full rounded-full bg-light-primary" style="width: 15%"></div>
+            </div>
+            <span id="val-k" class="font-mono text-mono-sm text-light-on-surface tabular-nums w-16 text-right">185 mg</span>
+          </div>
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-body text-body-sm text-light-on-surface w-24">Sodium</span>
+            <div class="flex-1 h-2 rounded-full bg-light-surface-container-low overflow-hidden">
+              <div class="h-full rounded-full bg-gold-accent" style="width: 18%"></div>
+            </div>
+            <span id="val-na" class="font-mono text-mono-sm text-light-on-surface tabular-nums w-16 text-right">310 mg</span>
+          </div>
+        </div>
+
+        <!-- Vitamins A, B, C, D, E, K Circular Badges -->
+        <div class="flex items-center justify-between gap-gutter-2xs pt-gutter-xs border-t border-border-subtle">
+          <span class="w-9 h-9 rounded-full bg-veg-bg text-on-veg flex items-center justify-center font-mono text-mono-sm" title="Vitamin A">A</span>
+          <span class="w-9 h-9 rounded-full bg-veg-bg text-on-veg flex items-center justify-center font-mono text-mono-sm" title="Vitamin B Complex">B</span>
+          <span class="w-9 h-9 rounded-full bg-veg-bg text-on-veg flex items-center justify-center font-mono text-mono-sm" title="Vitamin C">C</span>
+          <span class="w-9 h-9 rounded-full bg-light-surface-container-low text-light-on-surface flex items-center justify-center font-mono text-mono-sm" title="Vitamin D">D</span>
+          <span class="w-9 h-9 rounded-full bg-veg-bg text-on-veg flex items-center justify-center font-mono text-mono-sm" title="Vitamin E">E</span>
+          <span class="w-9 h-9 rounded-full bg-light-surface-container-low text-light-on-surface flex items-center justify-center font-mono text-mono-sm" title="Vitamin K">K</span>
+        </div>
+      </section>
+
+      <!-- Expandable Health & Body Rows -->
+      <section class="flex flex-col gap-gutter-xs">
+        <details class="rounded-card bg-light-surface-container-lowest border border-border-subtle p-gutter-md" open>
+          <summary class="flex items-center justify-between cursor-pointer font-headline text-title-md text-light-on-surface list-none">
+            <span>Body &amp; Health Benefits</span>
+            <span class="material-symbols-outlined text-headline-md text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          </summary>
+          <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs text-pretty">
+            Naturally rich in iron and easy-to-digest carbohydrates for steady morning energy. Probiotic fermentation during flattening supports gut comfort.
+          </p>
+        </details>
+
+        <details class="rounded-card bg-light-surface-container-lowest border border-border-subtle p-gutter-md">
+          <summary class="flex items-center justify-between cursor-pointer font-headline text-title-md text-light-on-surface list-none">
+            <span>Considerations</span>
+            <span class="material-symbols-outlined text-headline-md text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          </summary>
+          <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs text-pretty">
+            Moderate glycemic load; pair with roasted peanuts or sprouts for slower glucose absorption if managing blood sugar.
+          </p>
+        </details>
+
+        <details class="rounded-card bg-light-surface-container-lowest border border-border-subtle p-gutter-md">
+          <summary class="flex items-center justify-between cursor-pointer font-headline text-title-md text-light-on-surface list-none">
+            <span>Allergens</span>
+            <span class="material-symbols-outlined text-headline-md text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          </summary>
+          <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs text-pretty">
+            Naturally gluten-free. May contain peanuts if garnished with roasted groundnuts.
+          </p>
+        </details>
+      </section>
+    </main>
+
+    <!-- Sticky Pure-White Bottom Bar -->
+    <footer class="fixed bottom-0 left-0 right-0 z-30 bg-light-surface-container-lowest border-t border-border-subtle px-page-margin py-gutter-sm">
+      <div class="max-w-md mx-auto grid grid-cols-2 gap-gutter-xs">
+        <button id="btn-add-buy" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" onclick="addDetailToBuy(this)" class="rounded-full bg-light-surface-container-lowest text-light-on-surface border border-border-subtle py-gutter-sm px-gutter-md font-body text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change">+ Add to Buy List</button>
+        <button id="btn-log-diet" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="logToDiet(this)" class="rounded-full bg-light-primary text-light-on-primary py-gutter-sm px-gutter-md font-body text-label-lg hover:opacity-90 transition-opacity duration-state-change">Log to Today&#39;s Diet</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const prepMult = { raw: 0.85, boiled: 0.92, cooked: 1.0, ghee: 1.28, fried: 1.45 };
+    const prepLabel = { raw: 'Raw', boiled: 'Boiled', cooked: 'Cooked', ghee: 'With Ghee', fried: 'Fried' };
+    const srvMult = { '100g': 0.67, katori: 1.0, piece: 1.35 };
+    const srvLabel = { '100g': '100g', katori: '1 Katori (150g)', piece: '1 Plate (200g)' };
+
+    let curPrep = 'cooked';
+    let curSrv = 'katori';
+
+    function updateNumbers() {
+      const m = prepMult[curPrep] * srvMult[curSrv];
+      const fatExtra = curPrep === 'ghee' ? 4.5 : (curPrep === 'fried' ? 7.2 : 0);
+      document.getElementById('val-kcal').textContent = Math.round(218 * m) + ' kcal';
+      document.getElementById('val-protein').textContent = (4.2 * srvMult[curSrv]).toFixed(1) + 'g';
+      document.getElementById('val-carbs').textContent = (38.0 * srvMult[curSrv]).toFixed(1) + 'g';
+      document.getElementById('val-fat').textContent = ((5.1 + fatExtra) * srvMult[curSrv]).toFixed(1) + 'g';
+      document.getElementById('val-fiber').textContent = (2.6 * srvMult[curSrv]).toFixed(1) + 'g';
+      document.getElementById('val-satfat').textContent = ((0.9 + fatExtra * 0.45) * srvMult[curSrv]).toFixed(1) + 'g';
+      document.getElementById('val-sugar').textContent = (2.1 * srvMult[curSrv]).toFixed(1) + 'g';
+      document.getElementById('val-addedsugar').textContent = (0.5 * srvMult[curSrv]).toFixed(1) + 'g';
+      document.getElementById('serving-desc').textContent = prepLabel[curPrep] + ' · ' + srvLabel[curSrv];
+    }
+
+    function setPrep(p) {
+      curPrep = p;
+      document.querySelectorAll('.prep-btn').forEach(b => {
+        const active = b.getAttribute('data-prep') === p;
+        b.classList.toggle('bg-light-primary', active);
+        b.classList.toggle('text-light-on-primary', active);
+        b.classList.toggle('text-light-on-surface', !active);
+      });
+      updateNumbers();
+    }
+
+    function setServing(s) {
+      curSrv = s;
+      document.querySelectorAll('.srv-btn').forEach(b => {
+        const active = b.getAttribute('data-srv') === s;
+        b.classList.toggle('bg-light-primary', active);
+        b.classList.toggle('text-light-on-primary', active);
+        b.classList.toggle('text-light-on-surface', !active);
+      });
+      updateNumbers();
+    }
+
+    function addDetailToBuy(btn) {
+      btn.textContent = 'Added to List ✓';
+      btn.classList.remove('bg-light-surface-container-lowest', 'text-light-on-surface');
+      btn.classList.add('bg-veg-bg', 'text-on-veg');
+      document.getElementById('detail-cart-badge').textContent = 'Buy List (4)';
+    }
+
+    function logToDiet(btn) {
+      btn.textContent = 'Logged Today ✓';
+    }
+  </script>
+
+
+</body></html>

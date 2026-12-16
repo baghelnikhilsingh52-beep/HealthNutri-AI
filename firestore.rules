@@ -1,0 +1,1241 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'nikhilbaghel656@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidPlanTier(tier) {
+      return tier is string && tier in ['starter', 'plus', 'pro', 'elite', 'trial_active', 'trial_expired', 'basic'];
+    }
+
+    function isValidBillingCycle(cycle) {
+      return cycle is string && cycle in ['trial', 'monthly', 'yearly'];
+    }
+
+    function isValidMobile(mobile) {
+      return mobile is string && mobile.size() == 13 && mobile.matches('^\\+91[6-9][0-9]{9}$');
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'fullName',
+          'email',
+          'mobileNumber',
+          'city',
+          'dietPreference',
+          'primaryGoal',
+          'planTier',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'fullName',
+          'email',
+          'mobileNumber',
+          'city',
+          'state',
+          'dietPreference',
+          'primaryGoal',
+          'planTier',
+          'billingCycle',
+          'trialUsed',
+          'trialStartedAt',
+          'trialEndsAt',
+          'calorieTarget',
+          'proteinTarget',
+          'carbsTarget',
+          'fatsTarget',
+          'bmi',
+          'foodAllergies',
+          'customAllergies',
+          'dietaryCautions',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 180 &&
+        isValidMobile(data.mobileNumber) &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+        (!('state' in data) || (data.state is string && data.state.size() <= 80)) &&
+        data.dietPreference is string && data.dietPreference.size() >= 1 && data.dietPreference.size() <= 40 &&
+        data.primaryGoal is string && data.primaryGoal.size() >= 1 && data.primaryGoal.size() <= 80 &&
+        isValidPlanTier(data.planTier) &&
+        (!('billingCycle' in data) || isValidBillingCycle(data.billingCycle)) &&
+        (!('trialUsed' in data) || data.trialUsed is bool) &&
+        (!('trialStartedAt' in data) || (data.trialStartedAt is string && data.trialStartedAt.size() <= 40)) &&
+        (!('trialEndsAt' in data) || (data.trialEndsAt is string && data.trialEndsAt.size() <= 40)) &&
+        (!('calorieTarget' in data) || (data.calorieTarget is number && data.calorieTarget >= 800 && data.calorieTarget <= 6000)) &&
+        (!('proteinTarget' in data) || (data.proteinTarget is number && data.proteinTarget >= 20 && data.proteinTarget <= 400)) &&
+        (!('carbsTarget' in data) || (data.carbsTarget is number && data.carbsTarget >= 20 && data.carbsTarget <= 800)) &&
+        (!('fatsTarget' in data) || (data.fatsTarget is number && data.fatsTarget >= 15 && data.fatsTarget <= 250)) &&
+        (!('bmi' in data) || (data.bmi is number && data.bmi >= 10 && data.bmi <= 80)) &&
+        (!('foodAllergies' in data) || (
+          data.foodAllergies is list &&
+          data.foodAllergies.size() <= 7 &&
+          data.foodAllergies.hasOnly([
+            'tree_nuts',
+            'peanuts',
+            'dairy_lactose',
+            'gluten_wheat',
+            'soy',
+            'sesame',
+            'eggs_seafood'
+          ])
+        )) &&
+        (!('customAllergies' in data) || (
+          data.customAllergies is list &&
+          data.customAllergies.size() <= 8 &&
+          (data.customAllergies.size() == 0 || (data.customAllergies[0] is string && data.customAllergies[0].size() <= 40))
+        )) &&
+        (!('dietaryCautions' in data) || (
+          data.dietaryCautions is list &&
+          data.dietaryCautions.size() <= 5 &&
+          data.dietaryCautions.hasOnly([
+            'high_sodium',
+            'added_sugar',
+            'saturated_fat',
+            'oxalate_caution',
+            'jain_no_roots'
+          ])
+        )) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: RegisteredLead
+    function isValidRegisteredLead(data, leadId) {
+      return data.keys().hasAll([
+          'uid',
+          'fullName',
+          'email',
+          'mobileNumber',
+          'cityLocation',
+          'dietPreference',
+          'primaryGoal',
+          'selectedPlan',
+          'planTier',
+          'registeredAtIst',
+          'webhookStatus',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'fullName',
+          'email',
+          'mobileNumber',
+          'cityLocation',
+          'dietPreference',
+          'primaryGoal',
+          'selectedPlan',
+          'planTier',
+          'registeredAtIst',
+          'webhookStatus',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == leadId &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 180 &&
+        isValidMobile(data.mobileNumber) &&
+        data.cityLocation is string && data.cityLocation.size() >= 1 && data.cityLocation.size() <= 120 &&
+        data.dietPreference is string && data.dietPreference.size() >= 1 && data.dietPreference.size() <= 40 &&
+        data.primaryGoal is string && data.primaryGoal.size() >= 1 && data.primaryGoal.size() <= 80 &&
+        data.selectedPlan is string && data.selectedPlan.size() >= 1 && data.selectedPlan.size() <= 80 &&
+        isValidPlanTier(data.planTier) &&
+        data.registeredAtIst is string && data.registeredAtIst.size() >= 1 && data.registeredAtIst.size() <= 80 &&
+        data.webhookStatus is string && data.webhookStatus in ['sent', 'queued', 'manual'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: DailyLog
+    function isValidDailyLog(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'dateKey',
+          'caloriesEaten',
+          'proteinEaten',
+          'carbsEaten',
+          'fatsEaten',
+          'scansUsed',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'dateKey',
+          'caloriesEaten',
+          'proteinEaten',
+          'carbsEaten',
+          'fatsEaten',
+          'scansUsed',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.caloriesEaten is number && data.caloriesEaten >= 0 && data.caloriesEaten <= 15000 &&
+        data.proteinEaten is number && data.proteinEaten >= 0 && data.proteinEaten <= 1000 &&
+        data.carbsEaten is number && data.carbsEaten >= 0 && data.carbsEaten <= 2000 &&
+        data.fatsEaten is number && data.fatsEaten >= 0 && data.fatsEaten <= 500 &&
+        data.scansUsed is number && data.scansUsed >= 0 && data.scansUsed <= 200 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: MealPlanSchedule
+    function isValidMealPlanSchedule(data, userId) {
+      return data.keys().hasAll(['uid', 'days', 'updatedAtIso', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'days', 'updatedAtIso', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.days is map &&
+        data.days.keys().hasOnly(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']) &&
+        data.updatedAtIso is string && data.updatedAtIso.size() >= 1 && data.updatedAtIso.size() <= 40 &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: MealLog (/users/{userId}/meal_logs/{logId})
+    function isValidMealLog(data, userId, logId) {
+      return data.keys().hasAll([
+          'uid',
+          'dateKey',
+          'calories',
+          'protein',
+          'carbs',
+          'fats',
+          'fiber',
+          'calciumMg',
+          'ironMg',
+          'potassiumMg',
+          'sodiumMg',
+          'addedSugarG',
+          'manualSugarG',
+          'waterGlasses',
+          'burnedCalories',
+          'scansUsed',
+          'mealsLogged',
+          'updatedAtIso',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'dateKey',
+          'calories',
+          'protein',
+          'carbs',
+          'fats',
+          'fiber',
+          'calciumMg',
+          'ironMg',
+          'potassiumMg',
+          'sodiumMg',
+          'addedSugarG',
+          'manualSugarG',
+          'waterGlasses',
+          'burnedCalories',
+          'scansUsed',
+          'mealsLogged',
+          'updatedAtIso',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        logId == data.dateKey &&
+        data.calories is number && data.calories >= 0 && data.calories <= 15000 &&
+        data.protein is number && data.protein >= 0 && data.protein <= 1000 &&
+        data.carbs is number && data.carbs >= 0 && data.carbs <= 2000 &&
+        data.fats is number && data.fats >= 0 && data.fats <= 500 &&
+        data.fiber is number && data.fiber >= 0 && data.fiber <= 500 &&
+        data.calciumMg is number && data.calciumMg >= 0 && data.calciumMg <= 20000 &&
+        data.ironMg is number && data.ironMg >= 0 && data.ironMg <= 500 &&
+        data.potassiumMg is number && data.potassiumMg >= 0 && data.potassiumMg <= 30000 &&
+        data.sodiumMg is number && data.sodiumMg >= 0 && data.sodiumMg <= 30000 &&
+        data.addedSugarG is number && data.addedSugarG >= 0 && data.addedSugarG <= 500 &&
+        data.manualSugarG is number && data.manualSugarG >= 0 && data.manualSugarG <= 500 &&
+        data.waterGlasses is number && data.waterGlasses >= 0 && data.waterGlasses <= 40 &&
+        data.burnedCalories is number && data.burnedCalories >= 0 && data.burnedCalories <= 8000 &&
+        data.scansUsed is number && data.scansUsed >= 0 && data.scansUsed <= 500 &&
+        data.mealsLogged is list && data.mealsLogged.size() <= 30 &&
+        (data.mealsLogged.size() == 0 || data.mealsLogged[0] is map) &&
+        data.updatedAtIso is string && data.updatedAtIso.size() >= 10 && data.updatedAtIso.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: ProgressPhoto (/users/{userId}/progress_photos/{photoId})
+    function isValidProgressPhoto(data, userId, photoId) {
+      return data.keys().hasAll([
+          'uid',
+          'id',
+          'dateKey',
+          'dataUrl',
+          'weightKg',
+          'category',
+          'photoSubject',
+          'createdAtIso',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'id',
+          'dateKey',
+          'dataUrl',
+          'weightKg',
+          'category',
+          'photoSubject',
+          'createdAtIso',
+          'createdAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        isValidId(data.id) &&
+        data.id == photoId &&
+        data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.dataUrl is string && data.dataUrl.size() >= 20 && data.dataUrl.size() <= 450000 &&
+        data.weightKg is number && data.weightKg >= 20 && data.weightKg <= 300 &&
+        data.category is string && data.category in ['full_body', 'upper_body', 'face_skin'] &&
+        data.photoSubject is string && data.photoSubject in ['full_body_physique', 'partial_body_fitness', 'face_or_skin_closeup'] &&
+        data.createdAtIso is string && data.createdAtIso.size() >= 10 && data.createdAtIso.size() <= 40 &&
+        data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: ChatMessage (/users/{userId}/chat_history/{messageId})
+    function isValidChatMessage(data, userId, messageId) {
+      return data.keys().hasAll([
+          'uid',
+          'id',
+          'role',
+          'text',
+          'grounded',
+          'createdAtIso',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'id',
+          'role',
+          'text',
+          'grounded',
+          'model',
+          'createdAtIso',
+          'createdAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        isValidId(data.id) &&
+        data.id == messageId &&
+        data.role is string && data.role in ['user', 'coach'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 8000 &&
+        data.grounded is bool &&
+        (!('model' in data) || (data.model is string && data.model.size() <= 60)) &&
+        data.createdAtIso is string && data.createdAtIso.size() >= 10 && data.createdAtIso.size() <= 40 &&
+        data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: CustomPlan (/users/{userId}/custom_plans/{planId})
+    function isValidCustomPlan(data, userId, planId) {
+      return data.keys().hasAll([
+          'uid',
+          'id',
+          'title',
+          'dietPreference',
+          'targetCalories',
+          'slots',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'id',
+          'title',
+          'dietPreference',
+          'targetCalories',
+          'slots',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        isValidId(data.id) &&
+        data.id == planId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.dietPreference is string && data.dietPreference.size() >= 1 && data.dietPreference.size() <= 40 &&
+        data.targetCalories is number && data.targetCalories >= 800 && data.targetCalories <= 6000 &&
+        data.slots is list && data.slots.size() <= 16 &&
+        (data.slots.size() == 0 || data.slots[0] is map) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: UserFeedback
+    function isValidUserFeedback(data) {
+      return data.keys().hasAll([
+          'uid',
+          'rating',
+          'topics',
+          'message',
+          'userName',
+          'userEmail',
+          'userMobile',
+          'activePlan',
+          'submittedAtIst',
+          'deliveryStatus',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'rating',
+          'topics',
+          'message',
+          'userName',
+          'userEmail',
+          'userMobile',
+          'activePlan',
+          'submittedAtIst',
+          'deliveryStatus',
+          'createdAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.rating is string && data.rating in ['Good', 'Better', 'Best', 'Amazing'] &&
+        data.topics is list && data.topics.size() <= 5 &&
+        (data.topics.size() == 0 || data.topics[0] is string) &&
+        data.message is string && data.message.size() <= 1200 &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120 &&
+        data.userEmail is string && data.userEmail.size() <= 180 &&
+        data.userMobile is string && data.userMobile.size() <= 20 &&
+        data.activePlan is string && data.activePlan.size() >= 1 && data.activePlan.size() <= 40 &&
+        data.submittedAtIst is string && data.submittedAtIst.size() <= 80 &&
+        data.deliveryStatus is string && data.deliveryStatus in ['sent', 'queued'] &&
+        data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: AppComplaint
+    function isValidAppComplaint(data) {
+      return data.keys().hasAll([
+          'uid',
+          'category',
+          'description',
+          'attachmentNote',
+          'screenshotName',
+          'userName',
+          'userEmail',
+          'userMobile',
+          'activePlan',
+          'submittedAtIst',
+          'deliveryStatus',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'category',
+          'description',
+          'attachmentNote',
+          'screenshotName',
+          'userName',
+          'userEmail',
+          'userMobile',
+          'activePlan',
+          'submittedAtIst',
+          'deliveryStatus',
+          'createdAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.category is string && data.category in [
+          'Scanner Issue',
+          'Payment / Plan Issue',
+          'Alarm / Planner Bug',
+          'Account / Login',
+          'Other'
+        ] &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 1200 &&
+        data.attachmentNote is string && data.attachmentNote.size() <= 300 &&
+        data.screenshotName is string && data.screenshotName.size() <= 120 &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120 &&
+        data.userEmail is string && data.userEmail.size() <= 180 &&
+        data.userMobile is string && data.userMobile.size() <= 20 &&
+        data.activePlan is string && data.activePlan.size() >= 1 && data.activePlan.size() <= 40 &&
+        data.submittedAtIst is string && data.submittedAtIst.size() <= 80 &&
+        data.deliveryStatus is string && data.deliveryStatus in ['sent', 'queued'] &&
+        data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: EncyclopediaFood
+    function isValidEncyclopediaFood(data, foodId) {
+      return data.keys().hasAll([
+          'id',
+          'visibility',
+          'createdByUid',
+          'foodName',
+          'regionalName',
+          'category',
+          'region',
+          'isVeg',
+          'isRareRegional',
+          'brandName',
+          'photoUrl',
+          'bowlGrams',
+          'pieceGrams',
+          'pieceLabel',
+          'defaultCookingMethod',
+          'calories',
+          'protein',
+          'carbs',
+          'totalFat',
+          'saturatedFat',
+          'fiber',
+          'totalSugar',
+          'addedSugar',
+          'calcium',
+          'iron',
+          'magnesium',
+          'potassium',
+          'sodium',
+          'vitamins',
+          'foodBenefits',
+          'considerations',
+          'allergens',
+          'searchAliases',
+          'source',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'visibility',
+          'createdByUid',
+          'foodName',
+          'regionalName',
+          'category',
+          'region',
+          'isVeg',
+          'isRareRegional',
+          'brandName',
+          'photoUrl',
+          'bowlGrams',
+          'pieceGrams',
+          'pieceLabel',
+          'defaultCookingMethod',
+          'calories',
+          'protein',
+          'carbs',
+          'totalFat',
+          'saturatedFat',
+          'fiber',
+          'totalSugar',
+          'addedSugar',
+          'calcium',
+          'iron',
+          'magnesium',
+          'potassium',
+          'sodium',
+          'vitamins',
+          'foodBenefits',
+          'considerations',
+          'allergens',
+          'searchAliases',
+          'source',
+          'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == foodId &&
+        data.visibility == 'public_catalog' &&
+        isValidId(data.createdByUid) &&
+        data.foodName is string && data.foodName.size() >= 2 && data.foodName.size() <= 90 &&
+        data.regionalName is string && data.regionalName.size() >= 1 && data.regionalName.size() <= 90 &&
+        data.category is string && data.category in [
+          'Vegetables (Sabzi)',
+          'Fruits (Phal)',
+          'Dry Fruits & Seeds',
+          'Grains & Roti',
+          'Dal & Pulses',
+          'Dairy',
+          'Packaged & Grocery',
+          'State Foods'
+        ] &&
+        data.region is string && data.region in [
+          'All India',
+          'MP',
+          'Punjab',
+          'Rajasthan',
+          'Gujarat',
+          'Maharashtra',
+          'South',
+          'Bengal',
+          'Bihar',
+          'UP',
+          'Kashmir',
+          'Northeast'
+        ] &&
+        data.isVeg is bool &&
+        data.isRareRegional is bool &&
+        data.brandName is string && data.brandName.size() <= 60 &&
+        data.photoUrl is string && data.photoUrl.size() <= 450 &&
+        data.bowlGrams is number && data.bowlGrams >= 20 && data.bowlGrams <= 500 &&
+        data.pieceGrams is number && data.pieceGrams >= 5 && data.pieceGrams <= 500 &&
+        data.pieceLabel is string && data.pieceLabel.size() >= 1 && data.pieceLabel.size() <= 40 &&
+        data.defaultCookingMethod is string && data.defaultCookingMethod in ['Raw', 'Boiled', 'Cooked', 'With Ghee', 'Fried'] &&
+        data.calories is number && data.calories >= 0 && data.calories <= 950 &&
+        data.protein is number && data.protein >= 0 && data.protein <= 100 &&
+        data.carbs is number && data.carbs >= 0 && data.carbs <= 100 &&
+        data.totalFat is number && data.totalFat >= 0 && data.totalFat <= 100 &&
+        data.saturatedFat is number && data.saturatedFat >= 0 && data.saturatedFat <= 100 &&
+        data.fiber is number && data.fiber >= 0 && data.fiber <= 80 &&
+        data.totalSugar is number && data.totalSugar >= 0 && data.totalSugar <= 100 &&
+        data.addedSugar is number && data.addedSugar >= 0 && data.addedSugar <= 100 &&
+        data.calcium is number && data.calcium >= 0 && data.calcium <= 2500 &&
+        data.iron is number && data.iron >= 0 && data.iron <= 100 &&
+        data.magnesium is number && data.magnesium >= 0 && data.magnesium <= 1500 &&
+        data.potassium is number && data.potassium >= 0 && data.potassium <= 5000 &&
+        data.sodium is number && data.sodium >= 0 && data.sodium <= 8000 &&
+        data.vitamins is list && data.vitamins.size() <= 6 &&
+        (data.vitamins.size() == 0 || data.vitamins[0] is string) &&
+        data.foodBenefits is list && data.foodBenefits.size() <= 6 &&
+        (data.foodBenefits.size() == 0 || data.foodBenefits[0] is string) &&
+        data.considerations is list && data.considerations.size() <= 6 &&
+        (data.considerations.size() == 0 || data.considerations[0] is string) &&
+        data.allergens is list && data.allergens.size() <= 8 &&
+        (data.allergens.size() == 0 || data.allergens[0] is string) &&
+        data.searchAliases is list && data.searchAliases.size() <= 8 &&
+        (data.searchAliases.size() == 0 || data.searchAliases[0] is string) &&
+        data.source is string && data.source.size() >= 1 && data.source.size() <= 90 &&
+        data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: CityGroceryPrice (/city_grocery_prices/{priceDocId})
+    function isValidCityGroceryPrice(data, priceDocId) {
+      return data.keys().hasAll([
+          'docId',
+          'visibility',
+          'citySlug',
+          'cityLabel',
+          'itemId',
+          'pricePer100Inr',
+          'contributorCount',
+          'source',
+          'updatedByUid',
+          'updatedAtIso',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'docId',
+          'visibility',
+          'citySlug',
+          'cityLabel',
+          'itemId',
+          'pricePer100Inr',
+          'contributorCount',
+          'source',
+          'updatedByUid',
+          'updatedAtIso',
+          'updatedAt'
+        ]) &&
+        data.docId is string && data.docId == priceDocId && isValidId(data.docId) &&
+        data.visibility == 'public_prices' &&
+        data.citySlug is string && data.citySlug.size() >= 2 && data.citySlug.size() <= 48 &&
+        data.citySlug.matches('^[a-z0-9_]+$') &&
+        data.cityLabel is string && data.cityLabel.size() >= 2 && data.cityLabel.size() <= 80 &&
+        data.itemId is string && data.itemId.size() >= 2 && data.itemId.size() <= 48 &&
+        data.itemId.matches('^[a-z0-9_]+$') &&
+        data.pricePer100Inr is number && data.pricePer100Inr >= 1 && data.pricePer100Inr <= 500 &&
+        data.contributorCount is int && data.contributorCount >= 1 && data.contributorCount <= 100000 &&
+        data.source in ['community', 'market_ai'] &&
+        isValidId(data.updatedByUid) &&
+        data.updatedAtIso is string && data.updatedAtIso.size() >= 10 && data.updatedAtIso.size() <= 40 &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: HabitLog (/habit_logs/{habitLogId}, keyed as {uid}_{YYYY-MM-DD})
+    function isValidHabitLog(data, habitLogId) {
+      return data.keys().hasAll([
+          'uid',
+          'dateKey',
+          'teaCups',
+          'teaWithSugar',
+          'addedSugarTsp',
+          'coffeeCups',
+          'biscuitsCount',
+          'namkeenKatori',
+          'packagedJunkPackets',
+          'waterGlasses',
+          'fruitsServings',
+          'vegetablesKatori',
+          'updatedAtIso',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'dateKey',
+          'teaCups',
+          'teaWithSugar',
+          'addedSugarTsp',
+          'coffeeCups',
+          'biscuitsCount',
+          'namkeenKatori',
+          'packagedJunkPackets',
+          'waterGlasses',
+          'fruitsServings',
+          'vegetablesKatori',
+          'updatedAtIso',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.dateKey is string && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        habitLogId == data.uid + '_' + data.dateKey &&
+        data.teaCups is int && data.teaCups >= 0 && data.teaCups <= 15 &&
+        data.teaWithSugar is bool &&
+        data.addedSugarTsp is int && data.addedSugarTsp >= 0 && data.addedSugarTsp <= 25 &&
+        data.coffeeCups is int && data.coffeeCups >= 0 && data.coffeeCups <= 12 &&
+        data.biscuitsCount is int && data.biscuitsCount >= 0 && data.biscuitsCount <= 30 &&
+        data.namkeenKatori is int && data.namkeenKatori >= 0 && data.namkeenKatori <= 15 &&
+        data.packagedJunkPackets is int && data.packagedJunkPackets >= 0 && data.packagedJunkPackets <= 15 &&
+        data.waterGlasses is int && data.waterGlasses >= 0 && data.waterGlasses <= 24 &&
+        data.fruitsServings is int && data.fruitsServings >= 0 && data.fruitsServings <= 12 &&
+        data.vegetablesKatori is int && data.vegetablesKatori >= 0 && data.vegetablesKatori <= 15 &&
+        data.updatedAtIso is string && data.updatedAtIso.size() >= 10 && data.updatedAtIso.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: UserUsage (/user_usage/{usageId}, keyed as {uid}_{YYYY-MM-DD})
+    function isValidUsageCounter(val) {
+      return val is int && val >= 0 && val <= 10000;
+    }
+
+    function isValidUserUsage(data, usageId) {
+      return data.keys().hasAll([
+          'uid',
+          'dateKey',
+          'scansUsed',
+          'aiQuestionsUsed',
+          'encyclopediaItemsOpened',
+          'localShopsUsed',
+          'onlineShopsUsed',
+          'bodyChecksUsed',
+          'mealSlotsUsed',
+          'reportsUsed',
+          'fitnessChecksUsed',
+          'aiKitchenUsed',
+          'habitsSelectedCount',
+          'groupsJoinedCount',
+          'progressPhotosCount',
+          'micronutrientsFirstOpenedAt',
+          'analyticsFirstOpenedAt',
+          'updatedAtIso',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'dateKey',
+          'scansUsed',
+          'aiQuestionsUsed',
+          'encyclopediaItemsOpened',
+          'localShopsUsed',
+          'onlineShopsUsed',
+          'bodyChecksUsed',
+          'mealSlotsUsed',
+          'reportsUsed',
+          'fitnessChecksUsed',
+          'aiKitchenUsed',
+          'habitsSelectedCount',
+          'groupsJoinedCount',
+          'progressPhotosCount',
+          'micronutrientsFirstOpenedAt',
+          'analyticsFirstOpenedAt',
+          'updatedAtIso',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.dateKey is string && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        usageId == data.uid + '_' + data.dateKey &&
+        isValidUsageCounter(data.scansUsed) &&
+        isValidUsageCounter(data.aiQuestionsUsed) &&
+        isValidUsageCounter(data.encyclopediaItemsOpened) &&
+        isValidUsageCounter(data.localShopsUsed) &&
+        isValidUsageCounter(data.onlineShopsUsed) &&
+        isValidUsageCounter(data.bodyChecksUsed) &&
+        isValidUsageCounter(data.mealSlotsUsed) &&
+        isValidUsageCounter(data.reportsUsed) &&
+        isValidUsageCounter(data.fitnessChecksUsed) &&
+        isValidUsageCounter(data.aiKitchenUsed) &&
+        isValidUsageCounter(data.habitsSelectedCount) &&
+        isValidUsageCounter(data.groupsJoinedCount) &&
+        isValidUsageCounter(data.progressPhotosCount) &&
+        (data.micronutrientsFirstOpenedAt == null || (data.micronutrientsFirstOpenedAt is string && data.micronutrientsFirstOpenedAt.size() <= 40)) &&
+        (data.analyticsFirstOpenedAt == null || (data.analyticsFirstOpenedAt is string && data.analyticsFirstOpenedAt.size() <= 40)) &&
+        data.updatedAtIso is string && data.updatedAtIso.size() >= 10 && data.updatedAtIso.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Collection: /users/{userId}
+    // Anti-tampering: owners can NEVER self-assign paid tiers (plus/pro/elite) on create or mutate planTier/billingCycle/trialUsed on update.
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        isOwner(userId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().planTier in ['starter', 'trial_active'] &&
+        (!('billingCycle' in incoming()) || incoming().billingCycle in ['monthly', 'trial']) &&
+        (!('trialUsed' in incoming()) || incoming().trialUsed == true) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName',
+            'mobileNumber',
+            'city',
+            'state',
+            'dietPreference',
+            'primaryGoal',
+            'calorieTarget',
+            'proteinTarget',
+            'carbsTarget',
+            'fatsTarget',
+            'bmi',
+            'foodAllergies',
+            'customAllergies',
+            'dietaryCautions',
+            'updatedAt'
+          ]))
+        );
+      allow delete: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // Subcollection: /users/{userId}/daily_logs/{logId}
+      match /daily_logs/{logId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.uid == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(logId) &&
+          isValidDailyLog(incoming(), userId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(logId) &&
+          isValidDailyLog(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().dateKey == existing().dateKey &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            isAdmin() ||
+            (isOwner(userId) &&
+              exists(/databases/$(database)/documents/users/$(userId)) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'caloriesEaten',
+                'proteinEaten',
+                'carbsEaten',
+                'fatsEaten',
+                'scansUsed',
+                'updatedAt'
+              ]))
+          );
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subcollection: /users/{userId}/meal_plans/{planId}
+      match /meal_plans/{planId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(planId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.uid == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(planId) &&
+          isValidMealPlanSchedule(incoming(), userId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          incoming().updatedAt == request.time;
+        allow update: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(planId) &&
+          isValidMealPlanSchedule(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time && (
+            isAdmin() ||
+            (isOwner(userId) &&
+              exists(/databases/$(database)/documents/users/$(userId)) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'days',
+                'updatedAtIso',
+                'updatedAt'
+              ]))
+          );
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(planId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subcollection: /users/{userId}/meal_logs/{logId}
+      match /meal_logs/{logId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.uid == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(logId) &&
+          isValidMealLog(incoming(), userId, logId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(logId) &&
+          isValidMealLog(incoming(), userId, logId) &&
+          incoming().uid == existing().uid &&
+          incoming().dateKey == existing().dateKey &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            isAdmin() ||
+            (isOwner(userId) &&
+              exists(/databases/$(database)/documents/users/$(userId)) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'calories',
+                'protein',
+                'carbs',
+                'fats',
+                'fiber',
+                'calciumMg',
+                'ironMg',
+                'potassiumMg',
+                'sodiumMg',
+                'addedSugarG',
+                'manualSugarG',
+                'waterGlasses',
+                'burnedCalories',
+                'scansUsed',
+                'mealsLogged',
+                'updatedAtIso',
+                'updatedAt'
+              ]))
+          );
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subcollection: /users/{userId}/progress_photos/{photoId}
+      match /progress_photos/{photoId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(photoId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.uid == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(photoId) &&
+          isValidProgressPhoto(incoming(), userId, photoId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(photoId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subcollection: /users/{userId}/chat_history/{messageId}
+      match /chat_history/{messageId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(messageId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.uid == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(messageId) &&
+          isValidChatMessage(incoming(), userId, messageId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(messageId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subcollection: /users/{userId}/custom_plans/{planId}
+      match /custom_plans/{planId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(planId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.uid == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(planId) &&
+          isValidCustomPlan(incoming(), userId, planId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(planId) &&
+          isValidCustomPlan(incoming(), userId, planId) &&
+          incoming().uid == existing().uid &&
+          incoming().id == existing().id &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            isAdmin() ||
+            (isOwner(userId) &&
+              exists(/databases/$(database)/documents/users/$(userId)) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'title',
+                'dietPreference',
+                'targetCalories',
+                'slots',
+                'notes',
+                'updatedAt'
+              ]))
+          );
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(planId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Collection: /registered_users/{leadId}
+    match /registered_users/{leadId} {
+      allow get: if isSignedIn() && isValidId(leadId) && (isOwner(leadId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        isValidId(leadId) &&
+        isValidRegisteredLead(incoming(), leadId) &&
+        isOwner(leadId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().planTier in ['starter', 'trial_active'] &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(leadId) &&
+        isValidRegisteredLead(incoming(), leadId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(leadId) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'webhookStatus',
+            'updatedAt'
+          ]))
+        );
+      allow delete: if isSignedIn() && isValidId(leadId) && (isOwner(leadId) || isAdmin());
+    }
+
+    // Collection: /user_feedback/{feedbackId}
+    match /user_feedback/{feedbackId} {
+      allow get: if isSignedIn() && isValidId(feedbackId) && (existing().uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        isValidId(feedbackId) &&
+        isValidUserFeedback(incoming()) &&
+        isVerifiedUser() &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(feedbackId) && (existing().uid == request.auth.uid || isAdmin());
+    }
+
+    // Collection: /app_complaints/{complaintId}
+    match /app_complaints/{complaintId} {
+      allow get: if isSignedIn() && isValidId(complaintId) && (existing().uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        isValidId(complaintId) &&
+        isValidAppComplaint(incoming()) &&
+        isVerifiedUser() &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(complaintId) && (existing().uid == request.auth.uid || isAdmin());
+    }
+
+    // Collection: /encyclopedia_foods/{foodId}
+    // Shared non-PII food intelligence catalog readable by all signed-in users; new entries validated & immutable to non-admins.
+    match /encyclopedia_foods/{foodId} {
+      allow get: if isSignedIn() && isValidId(foodId);
+      allow list: if isSignedIn() && resource.data.visibility == 'public_catalog';
+      allow create: if isSignedIn() &&
+        isVerifiedUser() &&
+        isValidId(foodId) &&
+        isValidEncyclopediaFood(incoming(), foodId) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if isAdmin() && isValidId(foodId);
+    }
+
+    // Collection: /city_grocery_prices/{priceDocId}
+    // Shared non-PII city protein price benchmarks readable by signed-in users and updatable by verified contributors.
+    match /city_grocery_prices/{priceDocId} {
+      allow get: if isSignedIn() && isValidId(priceDocId);
+      allow list: if isSignedIn() && resource.data.visibility == 'public_prices';
+      allow create: if isSignedIn() &&
+        isVerifiedUser() &&
+        isValidId(priceDocId) &&
+        isValidCityGroceryPrice(incoming(), priceDocId) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().contributorCount == 1 &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isVerifiedUser() &&
+        isValidId(priceDocId) &&
+        isValidCityGroceryPrice(incoming(), priceDocId) &&
+        incoming().docId == existing().docId &&
+        incoming().citySlug == existing().citySlug &&
+        incoming().itemId == existing().itemId &&
+        incoming().visibility == 'public_prices' &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (incoming().updatedByUid == request.auth.uid &&
+            incoming().contributorCount >= existing().contributorCount &&
+            incoming().contributorCount <= existing().contributorCount + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'pricePer100Inr',
+              'contributorCount',
+              'source',
+              'updatedByUid',
+              'updatedAtIso',
+              'updatedAt'
+            ]))
+        );
+      allow delete: if isAdmin() && isValidId(priceDocId);
+    }
+
+    // Collection: /habit_logs/{habitLogId}
+    // Owner-isolated daily Chai, Snacks & Food Habit tracker logs keyed as {uid}_{YYYY-MM-DD}.
+    match /habit_logs/{habitLogId} {
+      allow get: if isSignedIn() && isValidId(habitLogId) && (
+        habitLogId.matches('^' + request.auth.uid + '_[0-9]{4}-[0-9]{2}-[0-9]{2}$') ||
+        (resource != null && existing().uid == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        isValidId(habitLogId) &&
+        isValidHabitLog(incoming(), habitLogId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(habitLogId) &&
+        isValidHabitLog(incoming(), habitLogId) &&
+        existing().uid == request.auth.uid &&
+        incoming().uid == existing().uid &&
+        incoming().dateKey == existing().dateKey &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'teaCups',
+            'teaWithSugar',
+            'addedSugarTsp',
+            'coffeeCups',
+            'biscuitsCount',
+            'namkeenKatori',
+            'packagedJunkPackets',
+            'waterGlasses',
+            'fruitsServings',
+            'vegetablesKatori',
+            'updatedAtIso',
+            'updatedAt'
+          ])
+        );
+      allow delete: if isSignedIn() && isValidId(habitLogId) && (existing().uid == request.auth.uid || isAdmin());
+    }
+
+    // Collection: /user_usage/{usageId}
+    // Owner-isolated daily usage counters & timed-blur windows keyed as {uid}_{YYYY-MM-DD}.
+    match /user_usage/{usageId} {
+      allow get: if isSignedIn() && isValidId(usageId) && (
+        usageId.matches('^' + request.auth.uid + '_[0-9]{4}-[0-9]{2}-[0-9]{2}$') ||
+        (resource != null && existing().uid == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        isValidId(usageId) &&
+        isValidUserUsage(incoming(), usageId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(usageId) &&
+        isValidUserUsage(incoming(), usageId) &&
+        existing().uid == request.auth.uid &&
+        incoming().uid == existing().uid &&
+        incoming().dateKey == existing().dateKey &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'scansUsed',
+            'aiQuestionsUsed',
+            'encyclopediaItemsOpened',
+            'localShopsUsed',
+            'onlineShopsUsed',
+            'bodyChecksUsed',
+            'mealSlotsUsed',
+            'reportsUsed',
+            'fitnessChecksUsed',
+            'aiKitchenUsed',
+            'habitsSelectedCount',
+            'groupsJoinedCount',
+            'progressPhotosCount',
+            'micronutrientsFirstOpenedAt',
+            'analyticsFirstOpenedAt',
+            'updatedAtIso',
+            'updatedAt'
+          ])
+        );
+      allow delete: if isSignedIn() && isValidId(usageId) && (existing().uid == request.auth.uid || isAdmin());
+    }
+
+    // Collection: /admins/{adminId}
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

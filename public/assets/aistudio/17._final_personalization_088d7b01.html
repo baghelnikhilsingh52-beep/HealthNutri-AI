@@ -1,0 +1,213 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Nutrition Journey Starts Here — AI Food Intelligence</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#000000',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1B1B1E',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#5F5E5F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F2F0F5',
+        'light-on-secondary-container': '#1C1B1C',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#111111',
+        'light-surface': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F7F7F8',
+        'light-surface-container': '#F2F0F5',
+        'light-surface-container-high': '#EAE8EE',
+        'light-on-surface': '#111111',
+        'light-on-surface-variant': '#5F5E62',
+        'light-outline': '#77767B',
+        'light-outline-variant': '#E4E1E7',
+        'dark-primary': '#FFFFFF',
+        'dark-on-primary': '#000000',
+        'dark-primary-container': '#27272A',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#C9C6C7',
+        'dark-on-secondary': '#1C1B1C',
+        'dark-secondary-container': '#27272A',
+        'dark-on-secondary-container': '#E5E2E1',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#141313',
+        'dark-on-background': '#F4F0EF',
+        'dark-surface': '#141313',
+        'dark-surface-container-lowest': '#0E0E0E',
+        'dark-surface-container-low': '#1C1B1C',
+        'dark-surface-container': '#201F20',
+        'dark-surface-container-high': '#2B2A2A',
+        'dark-on-surface': '#F4F0EF',
+        'dark-on-surface-variant': '#ACAAAF',
+        'dark-outline': '#919095',
+        'dark-outline-variant': '#3A393D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Radio Canada Big"', 'sans-serif'],
+        'body': ['"Radio Canada Big"', 'sans-serif'],
+        'label': ['"Radio Canada Big"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-md': ['17px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@400;500;600;700&amp;family=Radio+Canada+Big:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+  <div class="w-full max-w-[390px] mx-auto min-h-[884px] flex flex-col justify-between bg-light-surface px-page-margin pt-6 pb-8" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Nav & Complete Progress Bar -->
+    <header class="flex items-center gap-gutter-lg">
+      <a href="../16-grocery-location/GroceryLocation.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Go back" class="w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center shrink-0 transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+      </a>
+      <div class="flex-1 h-1.5 rounded-full bg-light-surface-container overflow-hidden" role="progressbar" aria-valuenow="16" aria-valuemin="1" aria-valuemax="16">
+        <div class="h-full bg-light-primary rounded-full" style="width: 100%;"></div>
+      </div>
+    </header>
+
+    <!-- Main Content: Elegant Progress Ring & Summary -->
+    <main class="flex-1 flex flex-col justify-center items-center text-center gap-section py-section">
+      <!-- Progress Ring -->
+      <div class="relative w-36 h-36 flex items-center justify-center">
+        <svg class="w-36 h-36 -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="#F2F0F5" stroke-width="8"></circle>
+          <circle id="progress-ring" cx="60" cy="60" r="52" fill="none" stroke="#000000" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="0"></circle>
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center">
+          <span id="percent-label" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums">100%</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-gutter-sm">
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-light-on-surface text-balance">
+          Your nutrition journey starts here
+        </h1>
+        <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+          We&#39;re preparing your personalized Food Intelligence experience.
+        </p>
+      </div>
+
+      <!-- Checklist of Personalization Steps -->
+      <div class="w-full rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md text-left">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Local food &amp; meal database</span>
+          <span class="w-5 h-5 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+          </span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Dietary &amp; allergy filters</span>
+          <span class="w-5 h-5 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+          </span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">AI plate recognition model</span>
+          <span class="w-5 h-5 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+          </span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom CTA -->
+    <footer class="w-full">
+      <button id="finish-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full h-14 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg flex items-center justify-center transition-opacity duration-state-change ease-state-change hover:opacity-90 active:scale-[0.99]">
+        <span data-design-text-token="label-lg">Explore AI Food Intelligence</span>
+      </button>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const ring = document.getElementById('progress-ring');
+      const label = document.getElementById('percent-label');
+      const circumference = 326.73;
+      let progress = 0;
+
+      const timer = setInterval(() => {
+        progress += 5;
+        if (progress >= 100) {
+          progress = 100;
+          clearInterval(timer);
+        }
+        ring.style.strokeDashoffset = String(circumference - (progress / 100) * circumference);
+        label.textContent = progress + '%';
+      }, 30);
+
+      document.getElementById('finish-btn').addEventListener('click', () => {
+        window.location.href = '../01-welcome/Welcome.html';
+      });
+    })();
+  </script>
+
+
+</body></html>

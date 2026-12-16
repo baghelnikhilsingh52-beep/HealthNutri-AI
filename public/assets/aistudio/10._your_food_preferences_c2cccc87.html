@@ -1,0 +1,314 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Food Preferences — AI Food Intelligence</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#000000',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1B1B1E',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#5F5E5F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F2F0F5',
+        'light-on-secondary-container': '#1C1B1C',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#111111',
+        'light-surface': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F7F7F8',
+        'light-surface-container': '#F2F0F5',
+        'light-surface-container-high': '#EAE8EE',
+        'light-on-surface': '#111111',
+        'light-on-surface-variant': '#5F5E62',
+        'light-outline': '#77767B',
+        'light-outline-variant': '#E4E1E7',
+        'dark-primary': '#FFFFFF',
+        'dark-on-primary': '#000000',
+        'dark-primary-container': '#27272A',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#C9C6C7',
+        'dark-on-secondary': '#1C1B1C',
+        'dark-secondary-container': '#27272A',
+        'dark-on-secondary-container': '#E5E2E1',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#141313',
+        'dark-on-background': '#F4F0EF',
+        'dark-surface': '#141313',
+        'dark-surface-container-lowest': '#0E0E0E',
+        'dark-surface-container-low': '#1C1B1C',
+        'dark-surface-container': '#201F20',
+        'dark-surface-container-high': '#2B2A2A',
+        'dark-on-surface': '#F4F0EF',
+        'dark-on-surface-variant': '#ACAAAF',
+        'dark-outline': '#919095',
+        'dark-outline-variant': '#3A393D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Radio Canada Big"', 'sans-serif'],
+        'body': ['"Radio Canada Big"', 'sans-serif'],
+        'label': ['"Radio Canada Big"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-md': ['17px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@400;500;600;700&amp;family=Radio+Canada+Big:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+  <div class="w-full max-w-[390px] mx-auto min-h-[884px] flex flex-col bg-light-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Nav & Progress Bar -->
+    <header class="px-page-margin pt-6 pb-4 flex items-center gap-gutter-lg">
+      <a href="../09-nutrition-support/NutritionSupport.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Go back" class="w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center shrink-0 transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+      </a>
+      <div class="flex-1 h-1.5 rounded-full bg-light-surface-container overflow-hidden" role="progressbar" aria-valuenow="9" aria-valuemin="1" aria-valuemax="16">
+        <div class="h-full bg-light-primary rounded-full" style="width: 56.25%;"></div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pt-4 pb-32 flex flex-col">
+      <div class="flex flex-col gap-gutter-sm mb-gutter-xl">
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-light-on-surface text-balance">
+          What type of diet do you follow?
+        </h1>
+        <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+          We&#39;ll personalize food recommendations based on your eating preferences.
+        </p>
+      </div>
+
+      <div id="diet-list" class="flex flex-col gap-gutter-md">
+        <button type="button" data-value="balanced" class="option-card flex items-center justify-between w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-lg py-3.5 text-left transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-md">
+            <span class="w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">restaurant</span>
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Balanced</span>
+          </div>
+          <span class="radio-dot w-5 h-5 rounded-full border-2 border-light-outline-variant flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[14px] hidden" aria-hidden="true">check</span>
+          </span>
+        </button>
+
+        <button type="button" data-value="vegetarian" class="option-card flex items-center justify-between w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-lg py-3.5 text-left transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-md">
+            <span class="w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">eco</span>
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Vegetarian</span>
+          </div>
+          <span class="radio-dot w-5 h-5 rounded-full border-2 border-light-outline-variant flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[14px] hidden" aria-hidden="true">check</span>
+          </span>
+        </button>
+
+        <button type="button" data-value="vegan" class="option-card flex items-center justify-between w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-lg py-3.5 text-left transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-md">
+            <span class="w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">spa</span>
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Vegan</span>
+          </div>
+          <span class="radio-dot w-5 h-5 rounded-full border-2 border-light-outline-variant flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[14px] hidden" aria-hidden="true">check</span>
+          </span>
+        </button>
+
+        <button type="button" data-value="eggetarian" class="option-card flex items-center justify-between w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-lg py-3.5 text-left transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-md">
+            <span class="w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">egg</span>
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Eggetarian</span>
+          </div>
+          <span class="radio-dot w-5 h-5 rounded-full border-2 border-light-outline-variant flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[14px] hidden" aria-hidden="true">check</span>
+          </span>
+        </button>
+
+        <button type="button" data-value="non_vegetarian" class="option-card flex items-center justify-between w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-lg py-3.5 text-left transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-md">
+            <span class="w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">kebab_dining</span>
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Non-Vegetarian</span>
+          </div>
+          <span class="radio-dot w-5 h-5 rounded-full border-2 border-light-outline-variant flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[14px] hidden" aria-hidden="true">check</span>
+          </span>
+        </button>
+
+        <button type="button" data-value="pescatarian" class="option-card flex items-center justify-between w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-lg py-3.5 text-left transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-md">
+            <span class="w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">set_meal</span>
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Pescatarian</span>
+          </div>
+          <span class="radio-dot w-5 h-5 rounded-full border-2 border-light-outline-variant flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[14px] hidden" aria-hidden="true">check</span>
+          </span>
+        </button>
+
+        <button type="button" data-value="flexitarian" class="option-card flex items-center justify-between w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-lg py-3.5 text-left transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-md">
+            <span class="w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">lunch_dining</span>
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Flexitarian</span>
+          </div>
+          <span class="radio-dot w-5 h-5 rounded-full border-2 border-light-outline-variant flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[14px] hidden" aria-hidden="true">check</span>
+          </span>
+        </button>
+
+        <button type="button" data-value="other" class="option-card flex items-center justify-between w-full rounded-md border border-light-outline-variant bg-light-surface px-gutter-lg py-3.5 text-left transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-md">
+            <span class="w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Other</span>
+          </div>
+          <span class="radio-dot w-5 h-5 rounded-full border-2 border-light-outline-variant flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[14px] hidden" aria-hidden="true">check</span>
+          </span>
+        </button>
+      </div>
+    </main>
+
+    <!-- Fixed Bottom Continue Button -->
+    <footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-light-surface px-page-margin pt-3 pb-8 z-20">
+      <button id="continue-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full h-14 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg flex items-center justify-center transition-opacity duration-state-change ease-state-change hover:opacity-90 active:scale-[0.99]">
+        <span data-design-text-token="label-lg">Continue</span>
+      </button>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const cards = document.querySelectorAll('.option-card');
+      let selected = new Set(['balanced']);
+
+      try {
+        const profile = JSON.parse(localStorage.getItem('ai_food_intelligence_profile') || '{}');
+        if (Array.isArray(profile.dietPreferences) && profile.dietPreferences.length) {
+          selected = new Set(profile.dietPreferences);
+        }
+      } catch (e) {}
+
+      function render() {
+        cards.forEach(card => {
+          const val = card.dataset.value;
+          const dot = card.querySelector('.radio-dot');
+          const check = dot.querySelector('.material-symbols-outlined');
+          const isSelected = selected.has(val);
+          if (isSelected) {
+            card.classList.remove('border', 'border-light-outline-variant', 'bg-light-surface');
+            card.classList.add('border-2', 'border-light-primary', 'bg-light-surface-container-low');
+            dot.classList.remove('border-2', 'border-light-outline-variant');
+            dot.classList.add('bg-light-primary', 'text-light-on-primary');
+            check.classList.remove('hidden');
+          } else {
+            card.classList.remove('border-2', 'border-light-primary', 'bg-light-surface-container-low');
+            card.classList.add('border', 'border-light-outline-variant', 'bg-light-surface');
+            dot.classList.remove('bg-light-primary', 'text-light-on-primary');
+            dot.classList.add('border-2', 'border-light-outline-variant');
+            check.classList.add('hidden');
+          }
+        });
+      }
+
+      cards.forEach(card => {
+        card.addEventListener('click', () => {
+          const val = card.dataset.value;
+          if (selected.has(val)) {
+            if (selected.size > 1) selected.delete(val);
+          } else {
+            selected.add(val);
+          }
+          render();
+        });
+      });
+
+      document.getElementById('continue-btn').addEventListener('click', () => {
+        try {
+          const profile = JSON.parse(localStorage.getItem('ai_food_intelligence_profile') || '{}');
+          profile.dietPreferences = Array.from(selected);
+          localStorage.setItem('ai_food_intelligence_profile', JSON.stringify(profile));
+        } catch (e) {}
+        window.location.href = '../11-food-allergies/FoodAllergies.html';
+      });
+
+      render();
+    })();
+  </script>
+
+
+</body></html>

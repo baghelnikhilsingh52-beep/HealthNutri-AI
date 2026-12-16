@@ -1,0 +1,6 @@
+{
+  "name": "NutriScan AI",
+  "description": "Indian AI Nutrition & Wellness platform with personalized 16-step onboarding, scientific Mifflin-St Jeor macro targets, INR subscription plans, and personalized daily nutrition dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

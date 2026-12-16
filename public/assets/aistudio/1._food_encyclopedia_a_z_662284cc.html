@@ -1,0 +1,550 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthNutri AI — Food Encyclopedia</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald': '#10B981',
+        'veg-bg': '#ECFDF5',
+        'on-veg': '#065F46',
+        'nonveg': '#DC2626',
+        'nonveg-bg': '#FEF2F2',
+        'protein-bg': '#FEF2F2',
+        'on-protein': '#B91C1C',
+        'carbs-bg': '#FFFBEB',
+        'on-carbs': '#B45309',
+        'fat-bg': '#EFF6FF',
+        'on-fat': '#1D4ED8',
+        'gold-accent': '#F59E0B',
+        'border-subtle': '#E5E7EB',
+        'text-muted': '#6B7280',
+        'light-primary': '#111827',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#F3F4F6',
+        'light-on-primary-container': '#111827',
+        'light-secondary': '#047857',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#ECFDF5',
+        'light-on-secondary-container': '#065F46',
+        'light-tertiary': '#B45309',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFFBEB',
+        'light-on-tertiary-container': '#92400E',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FA',
+        'light-on-background': '#111827',
+        'light-surface': '#F8F9FA',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F4F6',
+        'light-surface-container': '#EDEEEF',
+        'light-surface-container-high': '#E5E7EB',
+        'light-on-surface': '#111827',
+        'light-on-surface-variant': '#6B7280',
+        'light-outline': '#9CA3AF',
+        'light-outline-variant': '#E5E7EB',
+        'dark-primary': '#F9FAFB',
+        'dark-on-primary': '#111827',
+        'dark-primary-container': '#1F2937',
+        'dark-on-primary-container': '#F9FAFB',
+        'dark-secondary': '#34D399',
+        'dark-on-secondary': '#064E3B',
+        'dark-secondary-container': '#065F46',
+        'dark-on-secondary-container': '#A7F3D0',
+        'dark-tertiary': '#FBBF24',
+        'dark-on-tertiary': '#451A03',
+        'dark-tertiary-container': '#78350F',
+        'dark-on-tertiary-container': '#FDE68A',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111415',
+        'dark-on-background': '#F3F4F6',
+        'dark-surface': '#111415',
+        'dark-surface-container-lowest': '#1A1D1F',
+        'dark-surface-container-low': '#222528',
+        'dark-surface-container': '#2A2E32',
+        'dark-surface-container-high': '#34393E',
+        'dark-on-surface': '#F3F4F6',
+        'dark-on-surface-variant': '#9CA3AF',
+        'dark-outline': '#6B7280',
+        'dark-outline-variant': '#374151',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'card': '22px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-2xs': '4px',
+        'gutter-xs': '8px',
+        'gutter-sm': '12px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@500;600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto flex flex-col bg-light-background pb-gutter-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Clean White Top Bar -->
+    <header class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-border-subtle px-page-margin py-gutter-sm flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-xs">
+        <div class="flex flex-col">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Food Encyclopedia</h1>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">10,000+ ICMR-NIN &amp; Brand Foods</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-xs shrink-0">
+          <!-- City Selector Pill -->
+          <button id="city-pill" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" onclick="cycleCity()" class="inline-flex items-center gap-gutter-2xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-border-subtle px-gutter-sm py-gutter-2xs hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-sm text-emerald" aria-hidden="true">location_on</span>
+            <span id="city-label" data-design-text-token="label-md" class="font-body text-label-md">Gwalior, MP</span>
+            <span class="material-symbols-outlined text-body-sm text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+
+          <!-- Buy List Cart Pill -->
+          <a href="../smart-buy-list/SmartBuyList.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-2xs rounded-full bg-light-primary text-light-on-primary px-gutter-sm py-gutter-2xs hover:opacity-90 transition-opacity duration-state-change">
+            <span class="material-symbols-outlined text-body-sm" aria-hidden="true">shopping_bag</span>
+            <span id="buy-list-count" data-design-text-token="label-md" class="font-body text-label-md tabular-nums">Buy List (3)</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Minimalist White Search Bar -->
+      <form data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" onsubmit="event.preventDefault();" class="w-full flex items-center gap-gutter-xs rounded-full bg-light-surface-container-low border border-border-subtle px-gutter-md py-gutter-xs focus-within:bg-light-surface-container-lowest focus-within:border-light-primary transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-headline-md text-light-on-surface-variant" aria-hidden="true">search</span>
+        <input id="food-search" type="search" aria-label="Search Indian foods, brands, sabzi, dal" placeholder="Search Indian foods, brands, sabzi, dal..." oninput="filterFoods()" class="w-full border-0 bg-transparent p-0 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:ring-0">
+      </form>
+
+      <!-- A-Z Alphabet Quick-Filter Strip -->
+      <div class="flex items-center gap-gutter-2xs overflow-x-auto no-scrollbar py-gutter-2xs" role="navigation" aria-label="Alphabetical filter">
+        <button type="button" onclick="setAlpha(&#39;ALL&#39;)" data-alpha="ALL" class="alpha-btn shrink-0 rounded-full bg-light-primary text-light-on-primary px-gutter-sm py-gutter-2xs font-mono text-mono-sm">All</button>
+        <button type="button" onclick="setAlpha(&#39;A&#39;)" data-alpha="A" class="alpha-btn shrink-0 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-border-subtle px-gutter-xs py-gutter-2xs font-mono text-mono-sm">A</button>
+        <button type="button" onclick="setAlpha(&#39;B&#39;)" data-alpha="B" class="alpha-btn shrink-0 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-border-subtle px-gutter-xs py-gutter-2xs font-mono text-mono-sm">B</button>
+        <button type="button" onclick="setAlpha(&#39;C&#39;)" data-alpha="C" class="alpha-btn shrink-0 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-border-subtle px-gutter-xs py-gutter-2xs font-mono text-mono-sm">C</button>
+        <button type="button" onclick="setAlpha(&#39;D&#39;)" data-alpha="D" class="alpha-btn shrink-0 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-border-subtle px-gutter-xs py-gutter-2xs font-mono text-mono-sm">D</button>
+        <button type="button" onclick="setAlpha(&#39;F&#39;)" data-alpha="F" class="alpha-btn shrink-0 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-border-subtle px-gutter-xs py-gutter-2xs font-mono text-mono-sm">F</button>
+        <button type="button" onclick="setAlpha(&#39;I&#39;)" data-alpha="I" class="alpha-btn shrink-0 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-border-subtle px-gutter-xs py-gutter-2xs font-mono text-mono-sm">I</button>
+        <button type="button" onclick="setAlpha(&#39;M&#39;)" data-alpha="M" class="alpha-btn shrink-0 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-border-subtle px-gutter-xs py-gutter-2xs font-mono text-mono-sm">M</button>
+        <button type="button" onclick="setAlpha(&#39;P&#39;)" data-alpha="P" class="alpha-btn shrink-0 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-border-subtle px-gutter-xs py-gutter-2xs font-mono text-mono-sm">P</button>
+        <button type="button" onclick="setAlpha(&#39;R&#39;)" data-alpha="R" class="alpha-btn shrink-0 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-border-subtle px-gutter-xs py-gutter-2xs font-mono text-mono-sm">R</button>
+        <button type="button" onclick="setAlpha(&#39;S&#39;)" data-alpha="S" class="alpha-btn shrink-0 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-border-subtle px-gutter-xs py-gutter-2xs font-mono text-mono-sm">S</button>
+        <button type="button" onclick="setAlpha(&#39;W&#39;)" data-alpha="W" class="alpha-btn shrink-0 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-border-subtle px-gutter-xs py-gutter-2xs font-mono text-mono-sm">W</button>
+      </div>
+    </header>
+
+    <main class="px-page-margin pt-gutter-md flex flex-col gap-gutter-md">
+
+      <!-- 8 Categories Horizontal Filter Strip -->
+      <section aria-label="Food categories" class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-gutter-xs overflow-x-auto no-scrollbar pb-gutter-2xs">
+          <button type="button" onclick="setCategory(&#39;all&#39;)" data-cat="all" class="cat-pill shrink-0 inline-flex items-center gap-gutter-2xs rounded-full bg-light-primary text-light-on-primary px-gutter-md py-gutter-xs transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-body text-label-md">All 8 Categories</span>
+          </button>
+          <button type="button" onclick="setCategory(&#39;vegetables&#39;)" data-cat="vegetables" class="cat-pill shrink-0 inline-flex items-center gap-gutter-2xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-border-subtle px-gutter-md py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md text-emerald" aria-hidden="true">eco</span>
+            <span data-design-text-token="label-md" class="font-body text-label-md">Vegetables (Sabzi)</span>
+          </button>
+          <button type="button" onclick="setCategory(&#39;fruits&#39;)" data-cat="fruits" class="cat-pill shrink-0 inline-flex items-center gap-gutter-2xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-border-subtle px-gutter-md py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md text-on-carbs" aria-hidden="true">nutrition</span>
+            <span data-design-text-token="label-md" class="font-body text-label-md">Fruits (Phal)</span>
+          </button>
+          <button type="button" onclick="setCategory(&#39;dryfruits&#39;)" data-cat="dryfruits" class="cat-pill shrink-0 inline-flex items-center gap-gutter-2xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-border-subtle px-gutter-md py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md text-on-carbs" aria-hidden="true">spa</span>
+            <span data-design-text-token="label-md" class="font-body text-label-md">Dry Fruits &amp; Seeds</span>
+          </button>
+          <button type="button" onclick="setCategory(&#39;grains&#39;)" data-cat="grains" class="cat-pill shrink-0 inline-flex items-center gap-gutter-2xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-border-subtle px-gutter-md py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md text-on-carbs" aria-hidden="true">bakery_dining</span>
+            <span data-design-text-token="label-md" class="font-body text-label-md">Grains &amp; Roti</span>
+          </button>
+          <button type="button" onclick="setCategory(&#39;dal&#39;)" data-cat="dal" class="cat-pill shrink-0 inline-flex items-center gap-gutter-2xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-border-subtle px-gutter-md py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md text-on-protein" aria-hidden="true">rice_bowl</span>
+            <span data-design-text-token="label-md" class="font-body text-label-md">Dal &amp; Pulses</span>
+          </button>
+          <button type="button" onclick="setCategory(&#39;dairy&#39;)" data-cat="dairy" class="cat-pill shrink-0 inline-flex items-center gap-gutter-2xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-border-subtle px-gutter-md py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md text-on-fat" aria-hidden="true">water_drop</span>
+            <span data-design-text-token="label-md" class="font-body text-label-md">Dairy</span>
+          </button>
+          <button type="button" onclick="setCategory(&#39;packaged&#39;)" data-cat="packaged" class="cat-pill shrink-0 inline-flex items-center gap-gutter-2xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-border-subtle px-gutter-md py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md text-light-on-surface-variant" aria-hidden="true">inventory_2</span>
+            <span data-design-text-token="label-md" class="font-body text-label-md">Packaged &amp; Grocery</span>
+          </button>
+          <button type="button" onclick="setCategory(&#39;state&#39;)" data-cat="state" class="cat-pill shrink-0 inline-flex items-center gap-gutter-2xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-border-subtle px-gutter-md py-gutter-xs transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md text-emerald" aria-hidden="true">map</span>
+            <span data-design-text-token="label-md" class="font-body text-label-md">State Foods</span>
+          </button>
+        </div>
+
+        <!-- Regional State Quick Tags -->
+        <div class="flex items-center gap-gutter-2xs overflow-x-auto no-scrollbar">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant shrink-0">Regions:</span>
+          <span class="shrink-0 rounded-full bg-veg-bg text-on-veg px-gutter-xs py-gutter-2xs font-body text-label-sm">MP</span>
+          <span class="shrink-0 rounded-full bg-light-surface-container-lowest border border-border-subtle text-light-on-surface-variant px-gutter-xs py-gutter-2xs font-body text-label-sm">Punjab</span>
+          <span class="shrink-0 rounded-full bg-light-surface-container-lowest border border-border-subtle text-light-on-surface-variant px-gutter-xs py-gutter-2xs font-body text-label-sm">Rajasthan</span>
+          <span class="shrink-0 rounded-full bg-light-surface-container-lowest border border-border-subtle text-light-on-surface-variant px-gutter-xs py-gutter-2xs font-body text-label-sm">Gujarat</span>
+          <span class="shrink-0 rounded-full bg-light-surface-container-lowest border border-border-subtle text-light-on-surface-variant px-gutter-xs py-gutter-2xs font-body text-label-sm">South</span>
+          <span class="shrink-0 rounded-full bg-light-surface-container-lowest border border-border-subtle text-light-on-surface-variant px-gutter-xs py-gutter-2xs font-body text-label-sm">Bengal</span>
+          <span class="shrink-0 rounded-full bg-light-surface-container-lowest border border-border-subtle text-light-on-surface-variant px-gutter-xs py-gutter-2xs font-body text-label-sm">Bihar</span>
+          <span class="shrink-0 rounded-full bg-light-surface-container-lowest border border-border-subtle text-light-on-surface-variant px-gutter-xs py-gutter-2xs font-body text-label-sm">UP</span>
+          <span class="shrink-0 rounded-full bg-light-surface-container-lowest border border-border-subtle text-light-on-surface-variant px-gutter-xs py-gutter-2xs font-body text-label-sm">Kashmir</span>
+          <span class="shrink-0 rounded-full bg-light-surface-container-lowest border border-border-subtle text-light-on-surface-variant px-gutter-xs py-gutter-2xs font-body text-label-sm">Northeast</span>
+        </div>
+      </section>
+
+      <!-- Food Items List -->
+      <section aria-label="Food encyclopedia results" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Popular in Gwalior, MP</h2>
+          <span id="result-count" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">6 items</span>
+        </div>
+
+        <div id="food-list" class="flex flex-col gap-gutter-sm">
+
+          <!-- Food Card 1: Indori Poha -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-cat="state" data-name="indori poha पोहा mp regional" data-letter="I" class="food-card rounded-card bg-light-surface-container-lowest border border-border-subtle shadow-sm p-gutter-sm flex flex-col gap-gutter-sm">
+            <div class="flex items-start gap-gutter-sm">
+              <a href="../food-detail/FoodDetailSheet.html" class="shrink-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDykE1tzI-LqfIIqgQ4l0J3dW7Jsr27zR993I2gCp2XL33CQuiKBCJGs-esjn-8IisAvOmIGlx_W6AOJ_4yG76uNsETNAunEpsuAmxwnuDfJYIh81Tyom9nETHOuoPrEA9foK91CcjvnVAQgane7d3M9AqD5qFisEc9SEDYV8XZ7qD072t7A0MRGSc0_LKfCMu996xIk6VVgHqsjUFrp960CnNveWujyLqKDbc-cCNe601yBw" alt="Indori Poha in a ceramic bowl" class="w-20 h-20 rounded-md object-cover border border-border-subtle">
+              </a>
+              <div class="flex-1 min-w-0 flex flex-col gap-gutter-2xs">
+                <div class="flex items-center justify-between gap-gutter-xs">
+                  <div class="flex items-center gap-gutter-xs min-w-0">
+                    <!-- FSSAI Veg Dot -->
+                    <span class="shrink-0 w-4 h-4 rounded-sm border border-emerald flex items-center justify-center" title="Vegetarian">
+                      <span class="w-2 h-2 rounded-full bg-emerald"></span>
+                    </span>
+                    <a href="../food-detail/FoodDetailSheet.html" class="hover:underline">
+                      <h3 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Indori Poha · पोहा</h3>
+                    </a>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <span class="inline-flex items-center gap-gutter-2xs rounded-full bg-veg-bg text-on-veg px-gutter-xs py-gutter-2xs font-body text-label-sm">ICMR-NIN Verified</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Madhya Pradesh</span>
+                </div>
+                <!-- Compact Pastel Macro Pills -->
+                <div class="flex flex-wrap items-center gap-gutter-2xs pt-gutter-2xs">
+                  <span class="rounded-full bg-protein-bg text-on-protein px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">4.2g P</span>
+                  <span class="rounded-full bg-carbs-bg text-on-carbs px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">38g C</span>
+                  <span class="rounded-full bg-fat-bg text-on-fat px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">5.1g F</span>
+                  <span class="rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">218 kcal</span>
+                </div>
+              </div>
+            </div>
+            <footer class="flex items-center justify-end gap-gutter-xs pt-gutter-xs border-t border-border-subtle">
+              <button type="button" onclick="toggleLog(this)" class="rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-md py-gutter-2xs font-body text-label-md hover:bg-light-surface-container transition-colors duration-state-change">+ Log</button>
+              <button type="button" onclick="addBuy(this)" class="rounded-full bg-light-primary text-light-on-primary px-gutter-md py-gutter-2xs font-body text-label-md hover:opacity-90 transition-opacity duration-state-change">+ Buy</button>
+            </footer>
+          </article>
+
+          <!-- Food Card 2: Amul Malai Paneer -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-cat="dairy" data-name="amul malai paneer पनीर dairy" data-letter="A" class="food-card rounded-card bg-light-surface-container-lowest border border-border-subtle shadow-sm p-gutter-sm flex flex-col gap-gutter-sm">
+            <div class="flex items-start gap-gutter-sm">
+              <a href="../food-detail/FoodDetailSheet.html" class="shrink-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCnxw-RtEr5SdGTyKrPvlWi1roioeKeuLIXOAtBbSl9ZPI2A_LOw9gaEnFsMhOkX5asY_Gq1JBLziSWMhJXrvU-2WmXdIg-Tkd9mu7UOd4R3KI0BfcFie2xsKVNAZjN5ab2atY3X23a8G4GBCxo-O9EkWwHf5m5DmVGhr3Mht-bYhJnSpodpS1JBFpyvSUnixyER2HzhldGedtXSZDpUmqUg8NkGh6lUB9Y0Q0L21rbwYiEGbQ" alt="Fresh Malai Paneer cubes" class="w-20 h-20 rounded-md object-cover border border-border-subtle">
+              </a>
+              <div class="flex-1 min-w-0 flex flex-col gap-gutter-2xs">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="shrink-0 w-4 h-4 rounded-sm border border-emerald flex items-center justify-center" title="Vegetarian">
+                    <span class="w-2 h-2 rounded-full bg-emerald"></span>
+                  </span>
+                  <a href="../food-detail/FoodDetailSheet.html" class="hover:underline">
+                    <h3 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Malai Paneer · पनीर</h3>
+                  </a>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <span class="inline-flex items-center rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-xs py-gutter-2xs font-body text-label-sm">Amul Fresh</span>
+                  <span class="inline-flex items-center rounded-full bg-veg-bg text-on-veg px-gutter-xs py-gutter-2xs font-body text-label-sm">ICMR-NIN</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-2xs pt-gutter-2xs">
+                  <span class="rounded-full bg-protein-bg text-on-protein px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">18g P</span>
+                  <span class="rounded-full bg-carbs-bg text-on-carbs px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">3.4g C</span>
+                  <span class="rounded-full bg-fat-bg text-on-fat px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">21g F</span>
+                  <span class="rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">265 kcal</span>
+                </div>
+              </div>
+            </div>
+            <footer class="flex items-center justify-end gap-gutter-xs pt-gutter-xs border-t border-border-subtle">
+              <button type="button" onclick="toggleLog(this)" class="rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-md py-gutter-2xs font-body text-label-md hover:bg-light-surface-container transition-colors duration-state-change">+ Log</button>
+              <button type="button" onclick="addBuy(this)" class="rounded-full bg-light-primary text-light-on-primary px-gutter-md py-gutter-2xs font-body text-label-md hover:opacity-90 transition-opacity duration-state-change">+ Buy</button>
+            </footer>
+          </article>
+
+          <!-- Food Card 3: Yellow Moong Dal -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-cat="dal" data-name="yellow moong dal मूंग दाल tata sampann" data-letter="M" class="food-card rounded-card bg-light-surface-container-lowest border border-border-subtle shadow-sm p-gutter-sm flex flex-col gap-gutter-sm">
+            <div class="flex items-start gap-gutter-sm">
+              <a href="../food-detail/FoodDetailSheet.html" class="shrink-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAKelqU0EWRb63iRiMqQwlHf9dWxiKyrYEzfMRSB2mg86zjOzSI-Ghp65AGYuqaKamInYfGzhRQ-0_NylV-TYm4lOwd0nIcpX-b00rqhJq1xx8m-dAr-OOUkybkgZiI8-xGN_a5mxEHX7cwfDeDxlntsj1JDIXl1Yy5peEzcpUgZC6GrabOAkAL2KnV10Pffzxn0gnlYH2XgR77hml2lkiEo9zMyYzabsoAY6176eMh0H6NKTMcmpvwDw" alt="Yellow Moong Dal in a katori" class="w-20 h-20 rounded-md object-cover border border-border-subtle">
+              </a>
+              <div class="flex-1 min-w-0 flex flex-col gap-gutter-2xs">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="shrink-0 w-4 h-4 rounded-sm border border-emerald flex items-center justify-center" title="Vegetarian">
+                    <span class="w-2 h-2 rounded-full bg-emerald"></span>
+                  </span>
+                  <a href="../food-detail/FoodDetailSheet.html" class="hover:underline">
+                    <h3 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Moong Dal · मूंग दाल</h3>
+                  </a>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <span class="inline-flex items-center rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-xs py-gutter-2xs font-body text-label-sm">Tata Sampann</span>
+                  <span class="inline-flex items-center rounded-full bg-veg-bg text-on-veg px-gutter-xs py-gutter-2xs font-body text-label-sm">ICMR-NIN</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-2xs pt-gutter-2xs">
+                  <span class="rounded-full bg-protein-bg text-on-protein px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">7.6g P</span>
+                  <span class="rounded-full bg-carbs-bg text-on-carbs px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">19g C</span>
+                  <span class="rounded-full bg-fat-bg text-on-fat px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">1.2g F</span>
+                  <span class="rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">118 kcal</span>
+                </div>
+              </div>
+            </div>
+            <footer class="flex items-center justify-end gap-gutter-xs pt-gutter-xs border-t border-border-subtle">
+              <button type="button" onclick="toggleLog(this)" class="rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-md py-gutter-2xs font-body text-label-md hover:bg-light-surface-container transition-colors duration-state-change">+ Log</button>
+              <button type="button" onclick="addBuy(this)" class="rounded-full bg-light-primary text-light-on-primary px-gutter-md py-gutter-2xs font-body text-label-md hover:opacity-90 transition-opacity duration-state-change">+ Buy</button>
+            </footer>
+          </article>
+
+          <!-- Food Card 4: Palak Sabzi -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-cat="vegetables" data-name="palak sabzi spinach पालक भाजी vegetables" data-letter="P" class="food-card rounded-card bg-light-surface-container-lowest border border-border-subtle shadow-sm p-gutter-sm flex flex-col gap-gutter-sm">
+            <div class="flex items-start gap-gutter-sm">
+              <a href="../food-detail/FoodDetailSheet.html" class="shrink-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDJbNOq4Wy7NlBcqElHO8ahKklTSDrOgtpqiM7Ovh9bTWXdUgR6FjMo8Z6CetNzoeMNMcT90Yz0zcMzhP8sBLfvWJqbrs54eYASKU2OaWm3VKk02voEwDDazhszOOnfRJQinT2An0c2xl9T0tjXKajVggUBxHAloXLbybnqt52x8YjjbNLCbKpba7BHQ0yTCc3y-ffEZY-baUjLo2d_HLtk2GmlwweXSSK_I8-8oF_jBJ1R" alt="Palak Sabzi in a white bowl" class="w-20 h-20 rounded-md object-cover border border-border-subtle">
+              </a>
+              <div class="flex-1 min-w-0 flex flex-col gap-gutter-2xs">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="shrink-0 w-4 h-4 rounded-sm border border-emerald flex items-center justify-center" title="Vegetarian">
+                    <span class="w-2 h-2 rounded-full bg-emerald"></span>
+                  </span>
+                  <a href="../food-detail/FoodDetailSheet.html" class="hover:underline">
+                    <h3 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Palak Sabzi · पालक भाजी</h3>
+                  </a>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <span class="inline-flex items-center rounded-full bg-veg-bg text-on-veg px-gutter-xs py-gutter-2xs font-body text-label-sm">ICMR-NIN Verified</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Fresh Leafy</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-2xs pt-gutter-2xs">
+                  <span class="rounded-full bg-protein-bg text-on-protein px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">3.1g P</span>
+                  <span class="rounded-full bg-carbs-bg text-on-carbs px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">4.2g C</span>
+                  <span class="rounded-full bg-fat-bg text-on-fat px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">2.8g F</span>
+                  <span class="rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">56 kcal</span>
+                </div>
+              </div>
+            </div>
+            <footer class="flex items-center justify-end gap-gutter-xs pt-gutter-xs border-t border-border-subtle">
+              <button type="button" onclick="toggleLog(this)" class="rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-md py-gutter-2xs font-body text-label-md hover:bg-light-surface-container transition-colors duration-state-change">+ Log</button>
+              <button type="button" onclick="addBuy(this)" class="rounded-full bg-light-primary text-light-on-primary px-gutter-md py-gutter-2xs font-body text-label-md hover:opacity-90 transition-opacity duration-state-change">+ Buy</button>
+            </footer>
+          </article>
+
+          <!-- Food Card 5: Whole Wheat Phulka Roti -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-cat="grains" data-name="whole wheat phulka roti रोटी aashirvaad atta grains" data-letter="W" class="food-card rounded-card bg-light-surface-container-lowest border border-border-subtle shadow-sm p-gutter-sm flex flex-col gap-gutter-sm">
+            <div class="flex items-start gap-gutter-sm">
+              <a href="../food-detail/FoodDetailSheet.html" class="shrink-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBypfwlgSVkVLxZdQG3fPMRD4_wrxskBuAOCCAJUPfZeWnD3KFBqYB3QWCx60LPgE9s9pDta9A-4pSansVAWMSvQQqttwJQFfnQ5K8--TcewfIM2J4ljlrcryzcm-cAEHk9AIVMmUYYU5ujI_PZianJwjfmS8MnFaO_tMSeYpuOxtoClYANGletKipL2Izx8b9AtPSPYK2ygJwrSFFP2z63_LDi-lK7mrKDmPlcV5r4PDUmKr4E7YimwQ" alt="Whole Wheat Phulka Roti" class="w-20 h-20 rounded-md object-cover border border-border-subtle">
+              </a>
+              <div class="flex-1 min-w-0 flex flex-col gap-gutter-2xs">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="shrink-0 w-4 h-4 rounded-sm border border-emerald flex items-center justify-center" title="Vegetarian">
+                    <span class="w-2 h-2 rounded-full bg-emerald"></span>
+                  </span>
+                  <a href="../food-detail/FoodDetailSheet.html" class="hover:underline">
+                    <h3 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Phulka Roti · फुल्का रोटी</h3>
+                  </a>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <span class="inline-flex items-center rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-xs py-gutter-2xs font-body text-label-sm">Aashirvaad Atta</span>
+                  <span class="inline-flex items-center rounded-full bg-veg-bg text-on-veg px-gutter-xs py-gutter-2xs font-body text-label-sm">ICMR-NIN</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-2xs pt-gutter-2xs">
+                  <span class="rounded-full bg-protein-bg text-on-protein px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">3.0g P</span>
+                  <span class="rounded-full bg-carbs-bg text-on-carbs px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">17g C</span>
+                  <span class="rounded-full bg-fat-bg text-on-fat px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">0.6g F</span>
+                  <span class="rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">85 kcal</span>
+                </div>
+              </div>
+            </div>
+            <footer class="flex items-center justify-end gap-gutter-xs pt-gutter-xs border-t border-border-subtle">
+              <button type="button" onclick="toggleLog(this)" class="rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-md py-gutter-2xs font-body text-label-md hover:bg-light-surface-container transition-colors duration-state-change">+ Log</button>
+              <button type="button" onclick="addBuy(this)" class="rounded-full bg-light-primary text-light-on-primary px-gutter-md py-gutter-2xs font-body text-label-md hover:opacity-90 transition-opacity duration-state-change">+ Buy</button>
+            </footer>
+          </article>
+
+          <!-- Food Card 6: California Almonds & Pumpkin Seeds -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-cat="dryfruits" data-name="badam almonds pumpkin seeds बादाम nutraj dry fruits" data-letter="B" class="food-card rounded-card bg-light-surface-container-lowest border border-border-subtle shadow-sm p-gutter-sm flex flex-col gap-gutter-sm">
+            <div class="flex items-start gap-gutter-sm">
+              <a href="../food-detail/FoodDetailSheet.html" class="shrink-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrB1DBeo7bO85_zHSqOotXDNoudAWo24RQGoHcZN-XYItoRONkBH8u6M2lvYlDzWSKUYtuHPtIklaQJMZUfmA2HsZcxWyQSKzZQT0aHM2AlZP-G88IWaapYv4NZNI0uG0QtaXs2T4rqn9i5clRZxz-4EfCDcuNQqSQ3rCZvMz6BFjQmAiEAdoP8HrHPVuN7fkin1RPgBy_aPZJUGOYX06RkPluJUYAmhx-q2bvi9XuoH2FtJn_I" alt="Almonds and Pumpkin Seeds" class="w-20 h-20 rounded-md object-cover border border-border-subtle">
+              </a>
+              <div class="flex-1 min-w-0 flex flex-col gap-gutter-2xs">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="shrink-0 w-4 h-4 rounded-sm border border-emerald flex items-center justify-center" title="Vegetarian">
+                    <span class="w-2 h-2 rounded-full bg-emerald"></span>
+                  </span>
+                  <a href="../food-detail/FoodDetailSheet.html" class="hover:underline">
+                    <h3 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Badam &amp; Seeds · बादाम</h3>
+                  </a>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <span class="inline-flex items-center rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-xs py-gutter-2xs font-body text-label-sm">Nutraj</span>
+                  <span class="inline-flex items-center rounded-full bg-veg-bg text-on-veg px-gutter-xs py-gutter-2xs font-body text-label-sm">ICMR-NIN</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-2xs pt-gutter-2xs">
+                  <span class="rounded-full bg-protein-bg text-on-protein px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">6.0g P</span>
+                  <span class="rounded-full bg-carbs-bg text-on-carbs px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">5.8g C</span>
+                  <span class="rounded-full bg-fat-bg text-on-fat px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">14g F</span>
+                  <span class="rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-xs py-gutter-2xs font-body text-label-sm tabular-nums">168 kcal</span>
+                </div>
+              </div>
+            </div>
+            <footer class="flex items-center justify-end gap-gutter-xs pt-gutter-xs border-t border-border-subtle">
+              <button type="button" onclick="toggleLog(this)" class="rounded-full bg-light-surface-container-low text-light-on-surface px-gutter-md py-gutter-2xs font-body text-label-md hover:bg-light-surface-container transition-colors duration-state-change">+ Log</button>
+              <button type="button" onclick="addBuy(this)" class="rounded-full bg-light-primary text-light-on-primary px-gutter-md py-gutter-2xs font-body text-label-md hover:opacity-90 transition-opacity duration-state-change">+ Buy</button>
+            </footer>
+          </article>
+
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const cities = ['Gwalior, MP', 'Indore, MP', 'Bhopal, MP', 'Jaipur, RJ', 'New Delhi, DL'];
+    let cityIdx = 0;
+    let activeCat = 'all';
+    let activeAlpha = 'ALL';
+    let buyCount = 3;
+
+    function cycleCity() {
+      cityIdx = (cityIdx + 1) % cities.length;
+      document.getElementById('city-label').textContent = cities[cityIdx];
+    }
+
+    function setCategory(cat) {
+      activeCat = cat;
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        const isSelected = btn.getAttribute('data-cat') === cat;
+        btn.classList.toggle('bg-light-primary', isSelected);
+        btn.classList.toggle('text-light-on-primary', isSelected);
+        btn.classList.toggle('bg-light-surface-container-lowest', !isSelected);
+        btn.classList.toggle('text-light-on-surface', !isSelected);
+        btn.classList.toggle('border', !isSelected);
+        btn.classList.toggle('border-border-subtle', !isSelected);
+      });
+      filterFoods();
+    }
+
+    function setAlpha(letter) {
+      activeAlpha = letter;
+      document.querySelectorAll('.alpha-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-alpha') === letter;
+        btn.classList.toggle('bg-light-primary', isSelected);
+        btn.classList.toggle('text-light-on-primary', isSelected);
+        btn.classList.toggle('bg-light-surface-container-lowest', !isSelected);
+        btn.classList.toggle('text-light-on-surface-variant', !isSelected);
+        btn.classList.toggle('border', !isSelected);
+        btn.classList.toggle('border-border-subtle', !isSelected);
+      });
+      filterFoods();
+    }
+
+    function filterFoods() {
+      const q = document.getElementById('food-search').value.trim().toLowerCase();
+      let visible = 0;
+      document.querySelectorAll('.food-card').forEach(card => {
+        const cat = card.getAttribute('data-cat');
+        const name = card.getAttribute('data-name');
+        const letter = card.getAttribute('data-letter');
+        const matchCat = activeCat === 'all' || cat === activeCat;
+        const matchAlpha = activeAlpha === 'ALL' || letter === activeAlpha;
+        const matchQ = !q || name.includes(q);
+        const show = matchCat && matchAlpha && matchQ;
+        card.hidden = !show;
+        if (show) visible++;
+      });
+      document.getElementById('result-count').textContent = visible + (visible === 1 ? ' item' : ' items');
+    }
+
+    function toggleLog(btn) {
+      if (btn.textContent.includes('Logged')) {
+        btn.textContent = '+ Log';
+        btn.classList.remove('bg-veg-bg', 'text-on-veg');
+        btn.classList.add('bg-light-surface-container-low', 'text-light-on-surface');
+      } else {
+        btn.textContent = 'Logged ✓';
+        btn.classList.remove('bg-light-surface-container-low', 'text-light-on-surface');
+        btn.classList.add('bg-veg-bg', 'text-on-veg');
+      }
+    }
+
+    function addBuy(btn) {
+      if (!btn.textContent.includes('Added')) {
+        buyCount++;
+        document.getElementById('buy-list-count').textContent = 'Buy List (' + buyCount + ')';
+        btn.textContent = 'Added ✓';
+        btn.classList.remove('bg-light-primary', 'text-light-on-primary');
+        btn.classList.add('bg-veg-bg', 'text-on-veg');
+      }
+    }
+  </script>
+
+
+</body></html>
